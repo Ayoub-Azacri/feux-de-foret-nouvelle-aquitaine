@@ -138,6 +138,15 @@ La gestion de la dérive temporelle, des millésimes de référence et des séri
 * **Rattachement au COG d'origine :** Les feux de la BDIFF sont rattachés au Code Officiel Géographique (COG) en vigueur lors de l'année du sinistre.
 * **Alignement décisionnel 2027 :** Pour la restitution opérationnelle destinée aux officiers du SDIS 33, une table de passage Insee projette l'ensemble des historiques sur la nomenclature communale active au 1er janvier 2027 (gestion de type SCD 1 sur la dimension communale pour refléter les fusions récentes sans fausser les décomptes passés).
 
+### 8.5. Benchmark pluriannuel officiel (2024-2025) et décision DEC-007
+* **Périmètre temporel homogène :** L'entrepôt DuckDB verrouille le benchmark pluriannuel de référence sur les campagnes 2024 et 2025. Cette période correspond exactement à l'ère officielle de diffusion de la Météo des forêts, garantissant un croisement 100% réel sans données manquantes ni seuils simulés.
+* **Traçabilité des données consolidées :** La table de faits `fait_feux` intègre 554 incendies déclarés en Gironde (29 feux et 13,4 ha en 2024 ; 525 feux et 231,4 ha en 2025), illustrant le contraste majeur entre un été humide et une saison sévère.
+* **Extension future :** L'entrepôt s'appuie sur une dimension calendrier (`gold.dim_calendrier`) couvrant 2020 à 2026, prête à accueillir le millésime 2026 dès sa publication ministérielle définitive.
+
+### 8.6. Gouvernance des filtres interactifs et approche par versions successives (Décision DEC-008)
+* **Périmètre ciblé en version v1 :** Les filtres de sélection géographique (`Zone de massif` et `Interface WUI`) agissent exclusivement sur l'analyse de vulnérabilité spatiale (Onglet 2). Ce choix préserve la validité statistique des indicateurs départementaux indivisibles (vigilance Météo des forêts de l'Onglet 1, vacations globales du CTA-CODIS de l'Onglet 3 et bilan annuel de l'Onglet 4).
+* **Évolutivité modulaire v2+ :** Le schéma relationnel DuckDB conserve toutes les clés de jointure territoriales dans la table de faits, permettant d'activer le filtrage croisé sur d'autres dimensions analytiques lors d'itérations futures selon les retours d'usage du SDIS 33.
+
 ---
 
 ## 9. Entrées attendues et qualité

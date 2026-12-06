@@ -83,3 +83,39 @@
 * **Raison métier et technique :** la BDIFF fournit une complétude totale sur l'horodatage (`date_premiere_alerte`, `heure_alerte`). L'extraction directe du jour de la semaine et des créneaux de 2 heures permet de répondre à 100% au dimensionnement opérationnel des vacations. Pour la valorisation budgétaire, le modèle intègre une variable paramétrable (coût moyen estimé d'une journée de mobilisation renforcée, renseigné par le contrôleur de gestion du SDIS 33).
 * **Ce que la décision coûte (biais et limites) :** l'heure d'alerte enregistrée est celle du premier appel au 18/112, avec une latence potentielle de quelques minutes par rapport au départ de feu réel. Le chiffrage budgétaire est un modèle de simulation et non une comptabilité analytique réelle.
 * **Statut :** validée.
+
+---
+
+## DEC-007 : Trajectoire pluriannuelle officielle (2024-2025) et dynamique estivale pour la version v1
+
+* **Date :** 21 novembre 2026
+* **Auteurs :** Ayoub AZACRI, Omar HAKIK, Youssef EL HAJJI, Youssef DEKHAIL
+* **Question rattachée :** Q4 (Variabilité pluriannuelle et audit de l'entrepôt DuckDB)
+* **Manque identifié :** le premier export de la BDIFF ne contenait que l'année 2025. Une barre unique étiquetée « Variabilité annuelle » n'offrait aucune comparaison décisionnelle pour le SDIS 33. Remonter avant 2024 introduisait des données manquantes car la Météo des forêts a été inaugurée en 2024.
+* **Décision retenue :** `intégrer` l'historique 2024 de la BDIFF pour calibrer le benchmark annuel sur l'ère officielle de la Météo des forêts (2024-2025), couplé à la dynamique mensuelle de l'été 2025.
+* **Raison métier et technique :**
+  1. Homogénéité des sources : 2024 et 2025 disposent simultanément des alertes quotidiennes réelles de la Météo des forêts, des relevés horaires des 31 stations météo et des déclarations BDIFF.
+  2. Zéro seuil approximé : élimine le besoin d'appliquer un proxy physique artificiel sur les années antérieures à 2024.
+  3. Valeur opérationnelle démontrée : met en lumière le contraste majeur entre l'été humide 2024 (29 feux, 13,4 ha brûlés) et la campagne sévère 2025 (525 feux, 231,4 ha brûlés), prouvant aux pompiers la forte variabilité interannuelle du risque girondin.
+  4. Double lecture temporelle : l'onglet 4 offre à la fois la trajectoire pluriannuelle (2024 vs 2025) et le profil infra-annuel montrant la concentration sur le mois d'août (60,1% des surfaces estivales).
+* **Ce que la décision coûte (biais et limites) :** la comparaison porte sur deux exercices consolidés (2024 et 2025). Le millésime 2026 sera intégré au fil de l'eau dès sa clôture administrative par le ministère.
+* **Statut :** validée.
+
+---
+
+## DEC-008 : Périmètre ciblé des filtres opérationnels sur l'analyse spatiale (Version v1)
+
+* **Date :** 21 novembre 2026
+* **Auteurs :** Ayoub AZACRI, Omar HAKIK, Youssef EL HAJJI, Youssef DEKHAIL
+* **Question rattachée :** Interactivité utilisateur et restitution Streamlit (Couche 6)
+* **Manque identifié :** risque d'ambiguïté sur la portée des sélecteurs de la barre latérale (`Zone de massif` et `Interface forêt-habitat WUI`) : doivent-ils impacter l'ensemble des 4 onglets ou cibler l'onglet spatial ?
+* **Décision retenue :** `cibler` les filtres interactifs de la barre latérale sur l'Onglet 2 (Vulnérabilité territoriale) pour la version v1, tout en maintenant les Onglets 1, 3 et 4 au niveau départemental. Conserver l'évolutivité vers un filtrage multi-onglets pour les versions ultérieures (v2+).
+* **Raison métier et technique :**
+  1. Respect du grain officiel Météo-France : la *Météo des forêts* (KPI 1) est émise à l'échelle départementale indivisible (Gironde - 33). Filtrer artificiellement la vigilance par massif générerait des faux positifs fallacieux (jour orange sans feu dans le Médoc mais avec un feu dans les Landes de Gascogne).
+  2. Pilotage stratégique du CTA-CODIS : les vacations de garde (KPI 3) et le bilan pluriannuel (KPI 4) répondent à un besoin de cadrage départemental global pour la direction des secours.
+  3. Clarté ergonomique : une mention explicative sous les sélecteurs guide l'utilisateur sans surcharge cognitive.
+  4. Approche par versions successives : le modèle en étoile DuckDB conserve l'intégralité des dimensions communales (`code_insee`, `zone_massif`, `statut_wui`) dans la table de faits, permettant d'activer le filtrage croisé sur les créneaux horaires (KPI 3) ou le bilan (KPI 4) dans une future version si le SDIS 33 en exprime le besoin.
+* **Ce que la décision coûte (biais et limites) :** les graphiques horaires et pluriannuels restent pour l'instant agrégés sur toute la Gironde. L'extension interactive par massif sur ces onglets est documentée pour la feuille de route v2+.
+* **Statut :** validée.
+
+
