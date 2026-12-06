@@ -1,0 +1,131 @@
+# Catalogue de donnees de la couche Gold (SDIS 33)
+
+Ce document recense les 4 tables du schema en etoile et les 6 vues analytiques de la couche `gold` dans l'entrepot `feux_foret_nouvelle_aquitaine.duckdb`. Chaque nom de table, de colonne, de type et de regle metier est verifie directement sur `scripts/gold/ddl_gold.sql`, `scripts/gold/load_gold.sql` et `scripts/gold/views_gold.sql`.
+
+## Vue d'ensemble du schema en etoile
+
+L'entrepot repose sur une table de faits centrale (`gold.fait_feux`) reliee a trois dimensions (`gold.dim_calendrier`, `gold.dim_communes`, `gold.dim_meteo`).
+
+| Objet | Type | Grain | Cle primaire |
+| :--- | :--- | :--- | :--- |
+| `gold.fait_feux` | Table de faits | 1 ligne par incendie BDIFF en Gironde | `id_incendie` |
+| `gold.dim_calendrier` | Dimension | 1 ligne par jour du `2020-01-01` au `2026-12-31` | `date_jour` |
+| `gold.dim_communes` | Dimension | 1 ligne par commune de Gironde (`code_departement = '33'`) | `code_insee` |
+| `gold.dim_meteo` | Dimension | 1 ligne par station Meteo-France et par jour | `(station_id, date_jour)` |
+
+## Tables de la couche Gold
+
+### `gold.fait_feux`
+
+Table de faits centrale regroupant chaque incendie nettoye depuis `silver.incendies_clean`.
+
+| Colonne | Type DuckDB | Contrainte | Description metier |
+| :--- | :--- | :--- | :--- |
+| `id_incendie` | `VARCHAR` | `PRIMARY KEY` | Identifiant unique de l'incendie issu de BDIFF |
+| `code_insee` | `VARCHAR(5)` | `NOT NULL` (FK -> `gold.dim_communes.code_insee`) | Code INSEE a 5 caracteres de la commune touchee |
+| `date_jour` | `DATE` | `NOT NULL` (FK -> `gold.dim_calendrier.date_jour`) | Date calendaire de la premiere alerte (UTC) |
+| `station_id` | `VARCHAR` | `NOT NULL` (FK -> `gold.dim_meteo.station_id`) | Identifiant de la station meteo associee a l'incendie |
+| `date_alerte_utc` | `TIMESTAMPTZ` | `NOT NULL` | Horodatage complet de la premiere alerte en UTC |
+| `heure_alerte` | `INTEGER` | `NOT NULL` | Heure entiere extraite de `date_alerte_utc` (0 a 23 UTC) |
+| `surface_brulee_ha` | `DOUBLE` | `NOT NULL` | Surface totale parcourue exprimee en hectares |
+| `surface_brulee_m2` | `DOUBLE` | `NOT NULL` | Surface totale parcourue exprimee en metres carres |
+| `surface_foret_ha` | `DOUBLE` | `NOT NULL` | Part forestiere brulee en hectares |
+| `type_peuplement` | `VARCHAR` | Nullable | Type de peuplement forestier renseigne dans BDIFF |
+| `nature` | `VARCHAR` | Nullable | Nature ou cause declaree du depart de feu |
+
+Regle de rattachement meteo (`scripts/gold/load_gold.sql`) : pour chaque incendie, la requete cherche une station presente dans `gold.dim_meteo` a la meme `date_jour` dont les 5 premiers caracteres de `station_id` correspondent au `code_insee` de la commune (`SUBSTRING(s.station_id, 1, 5) = f.code_insee`). Si aucune station locale ne correspond pour ce jour, l'incendie est rattache par defaut a la station synoptique departementale de Bordeaux-Merignac (`33281001`).
+
+### `gold.dim_calendrier`
+
+Dimension temporelle generee de maniere continue entre `2020-01-01` et `2026-12-31` (`range(DATE '2020-01-01', DATE '2027-01-01', INTERVAL 1 DAY)`).
+
+| Colonne | Type DuckDB | Contrainte | Description metier |
+| :--- | :--- | :--- | :--- |
+| `date_jour` | `DATE` | `PRIMARY KEY` | Date calendaire au format ISO `YYYY-MM-DD` |
+| `annee` | `INTEGER` | `NOT NULL` | Annee civile (2020 a 2026) |
+| `mois` | `INTEGER` | `NOT NULL` | Numero du mois (1 a 12) |
+| `libelle_mois` | `VARCHAR` | `NOT NULL` | Nom du mois produit par `strftime(d, '%B')` |
+| `jour` | `INTEGER` | `NOT NULL` | Jour du mois (1 a 31) |
+| `jour_semaine` | `INTEGER` | `NOT NULL` | Jour ISO de la semaine (1 = lundi a 7 = dimanche) |
+| `libelle_jour` | `VARCHAR` | `NOT NULL` | Nom du jour produit par `strftime(d, '%A')` |
+| `est_ete` | `BOOLEAN` | `NOT NULL` | `TRUE` pour les mois de juin a septembre (`mois IN (6, 7, 8, 9)`), `FALSE` sinon |
+| `est_weekend` | `BOOLEAN` | `NOT NULL` | `TRUE` pour samedi et dimanche (`jour_semaine IN (6, 7)`), `FALSE` sinon |
+
+### `gold.dim_communes`
+
+Dimension territoriale consolidant les communes presentes dans `silver.incendies_clean` et `silver.meteo_stations_clean`, dedoublonnee par `code_insee` via `QUALIFY ROW_NUMBER()`.
+
+| Colonne | Type DuckDB | Contrainte | Description metier |
+| :--- | :--- | :--- | :--- |
+| `code_insee` | `VARCHAR(5)` | `PRIMARY KEY` | Code INSEE officiel sur 5 caracteres |
+| `nom_commune` | `VARCHAR` | `NOT NULL` | Libelle de la commune ou de la station associee |
+| `code_departement` | `VARCHAR(2)` | `NOT NULL DEFAULT '33'` | Code du departement (Gironde : `'33'`) |
+| `zone_massif` | `VARCHAR` | `NOT NULL` | Secteur forestier (`Massif des Landes de Gascogne`, `Medoc`, `Haute-Gironde`, `Entre-deux-Mers / Autre`) |
+| `surface_foret_ha` | `DOUBLE` | `NOT NULL DEFAULT 0.0` | Estimation de surface forestiere communale en hectares |
+| `surface_pin_ha` | `DOUBLE` | `NOT NULL DEFAULT 0.0` | Estimation de surface en pin maritime en hectares |
+| `taux_pin_pct` | `DOUBLE` | `NOT NULL DEFAULT 0.0` | Part estimee de pin maritime en pourcentage (`72.5` par defaut au chargement) |
+| `statut_wui` | `VARCHAR` | `NOT NULL` | Niveau d'exposition interface foret-habitat (`Tres Fort`, `Fort`, `Moyen`, `Faible`) calcule sur la sinistralite |
+
+### `gold.dim_meteo`
+
+Dimension meteorologique quotidienne construite par agregation de `silver.meteo_stations_clean` et jointure gauche sur `silver.vigilance_clean` par `date_jour`.
+
+| Colonne | Type DuckDB | Contrainte | Description metier |
+| :--- | :--- | :--- | :--- |
+| `station_id` | `VARCHAR` | `PRIMARY KEY` (composant 1) | Identifiant de la station Meteo-France (ex. `33281001`) |
+| `nom_station` | `VARCHAR` | `NOT NULL` | Nom usuel de la station meteorologique |
+| `date_jour` | `DATE` | `PRIMARY KEY` (composant 2) | Jour d'observation (UTC) |
+| `temperature_max_c` | `DOUBLE` | Nullable | Temperature maximale journaliere en degres Celsius |
+| `temperature_moy_c` | `DOUBLE` | Nullable | Temperature moyenne journaliere en degres Celsius |
+| `humidite_min_pct` | `DOUBLE` | Nullable | Humidite relative minimale journaliere en pourcentage |
+| `vitesse_vent_max_kmh` | `DOUBLE` | Nullable | Vitesse de vent maximale journaliere en km/h |
+| `vitesse_vent_moy_kmh` | `DOUBLE` | Nullable | Vitesse de vent moyenne journaliere en km/h |
+| `rafale_max_kmh` | `DOUBLE` | Nullable | Rafale maximale journaliere en km/h |
+| `niveau_danger_mdf` | `INTEGER` | Nullable | Niveau Meteo des forets J+1 (1 = Vert a 4 = Rouge, `COALESCE(..., 1)` au chargement) |
+| `libelle_danger_mdf` | `VARCHAR` | Nullable | Libelle du niveau Meteo des forets (`'Vert'` par defaut si absent) |
+
+## Vues analytiques de la couche Gold
+
+Les 6 vues suivantes sont definies dans `scripts/gold/views_gold.sql` et interrogees en lecture seule par `dataviz/data_loader.py`.
+
+### 1. `gold.v_kpi_vigilance`
+
+Evalue la fiabilite de la vigilance estivale (`est_ete = TRUE`) sur deux axes : les feux majeurs (`surface_brulee_ha > 5.0`) survenus sous niveau faible (`niveau_danger_mdf < 3`), et le taux de fausses alertes les jours en vigilance haute (`niveau_danger_mdf >= 3`) sans feu superieur a `1.0` ha.
+
+- Sources : `gold.fait_feux`, `gold.dim_calendrier`, `gold.dim_meteo`.
+- Colonnes exposees : `total_feux_estivaux`, `feux_majeurs_sup_5ha`, `feux_non_anticipes`, `taux_feux_non_anticipes_pct`, `evaluation_kpi1` (`CONFORME (<= 15%)` ou `ALERTE SEUIL DEPASSE (> 15%)`), `jours_alerte_vigilance_haute`, `jours_sans_feu_majeur`, `taux_fausses_alertes_pct`, `evaluation_garde_fou` (`ACCEPTABLE (<= 35%)` ou `SUR-MOBILISATION CRITIQUE (> 35%)`).
+
+### 2. `gold.v_kpi_massifs`
+
+Mesure l'exposition territoriale par massif forestier (`zone_massif`) et statut d'interface foret-habitat (`statut_wui`), triee par surface brulee decroissante.
+
+- Sources : `gold.dim_communes` (`LEFT JOIN` `gold.fait_feux`).
+- Colonnes exposees : `zone_massif`, `statut_wui`, `nb_communes`, `total_feux`, `surface_brulee_totale_ha`, `surface_moyenne_par_feu_ha`, `taux_pin_moyen_pct`, `part_surface_pct`.
+
+### 3. `gold.v_kpi_horaires`
+
+Regroupe les incendies en 4 tranches horaires UTC (`14h - 18h UTC (Pic thermique)`, `10h - 13h UTC (Matinee/Midi)`, `19h - 22h UTC (Soiree)`, `Nuit (23h - 09h UTC)`) avec les moyennes meteorologiques associees.
+
+- Sources : `gold.fait_feux`, `gold.dim_meteo`.
+- Colonnes exposees : `tranche_horaire`, `nb_feux`, `part_feux_pct`, `surface_totale_ha`, `part_surface_pct`, `temp_max_moyenne_c`, `humidite_min_moyenne_pct`, `vent_max_moyen_kmh`.
+
+### 4. `gold.v_kpi_communes_ranking`
+
+Classe les communes sinistrees sans trou de rang via `DENSE_RANK() OVER (ORDER BY surface_totale_ha DESC)` et calcule leur part dans la surface brulee departementale.
+
+- Sources : `gold.dim_communes`, `gold.fait_feux`.
+- Colonnes exposees : `rang`, `code_insee`, `nom_commune`, `zone_massif`, `statut_wui`, `total_feux`, `surface_totale_ha`, `surface_moyenne_ha`, `plus_grand_feu_ha`, `part_surface_departementale_pct`.
+
+### 5. `gold.v_kpi_bilan_annuel`
+
+Fournit la trajectoire pluriannuelle des feux et surfaces brulees par annee civile (`ORDER BY d.annee ASC`).
+
+- Sources : `gold.dim_calendrier`, `gold.fait_feux`.
+- Colonnes exposees : `annee`, `nb_feux`, `nb_communes_touchees`, `surface_totale_brulee_ha`, `surface_foret_perdue_ha`, `surface_moyenne_ha`, `plus_grand_feu_ha`.
+
+### 6. `gold.v_kpi_dynamique_mensuelle`
+
+Ventile la campagne estivale (`est_ete = TRUE`) par mois (`Juin`, `Juillet`, `Aout`, `Septembre`) avec la part relative de chaque mois dans la surface estivale totale.
+
+- Sources : `gold.dim_calendrier`, `gold.fait_feux`.
+- Colonnes exposees : `mois`, `mois_fr`, `nb_feux`, `surface_totale_brulee_ha`, `surface_foret_perdue_ha`, `surface_moyenne_ha`, `plus_grand_feu_ha`, `part_surface_estivale_pct`.
