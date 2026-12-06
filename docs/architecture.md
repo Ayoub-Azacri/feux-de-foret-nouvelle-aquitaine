@@ -126,14 +126,19 @@ flowchart TD
   * *Tables de faits :* `fait_incendie` (sinistres BDIFF validés), `fait_vigilance_mdf` (niveaux prévisionnels J+1/J+2), `fait_releve_horaire` (conditions atmosphériques physiques).
 * **Clés de liaison :** Jointures relationnelles sur `code_insee`, `date` et couple (`NUM_POSTE`, `date_heure`).
 
-### Couche 5 : Données prêtes pour l'analyse (Analytics / Datamart)
-* **Rôle :** Vues SQL et tables dérivées directement exploitables pour répondre aux questions décisionnelles.
-* **Vues spécialisées :**
-  * `vue_matrice_confusion` : Décompte des vrais positifs, faux positifs, vrais négatifs et faux négatifs pour évaluer la pertinence de chaque couleur d'alerte.
-  * `vue_risque_massif` : Taux de sinistralité par massif forestier DFCI et par mois pour guider la modulation géographique.
-  * `vue_anomalies_vert_jaune` : Isolement des conditions de vent et d'hygrométrie lors des feux survenus sous indice faible.
-  * `vue_benchmark_regional` : Surface moyenne par feu par département.
+### Couche 5 : Données prêtes pour l'analyse (Vues Gold sous DuckDB)
+* **Rôle :** Vues SQL matérialisées et optimisées répondant en moins de 10 ms aux sollicitations de l'interface Streamlit.
+* **Les 6 vues Gold de référence :**
+  1. `gold.v_kpi_vigilance` : Matrice de confusion et calcul des taux de feux non anticipés (80%) et de fausses alertes (84,21%).
+  2. `gold.v_kpi_massifs` : Surfaces brûlées et parts relatives par massif forestier DFCI et selon l'interface forêt-habitat (WUI).
+  3. `gold.v_kpi_horaires` : Concentration des éclosions par créneau horaire, isolant le pic thermique 14h-18h UTC (59,1% des surfaces).
+  4. `gold.v_kpi_communes_ranking` : Classement communal sans trou via fonction de fenêtrage `DENSE_RANK()`.
+  5. `gold.v_kpi_bilan_annuel` : Trajectoire pluriannuelle officielle comparant les saisons 2024 (13,4 ha) et 2025 (231,4 ha) sous Météo des forêts.
+  6. `gold.v_kpi_dynamique_mensuelle` : Variabilité saisonnière estivale (Juin à Septembre 2025) identifiant le pic critique d'août (60,1% du total estival).
 
 ### Couche 6 : Restitution décisionnelle (Delivery)
 * **Rôle :** Outils d'aide à la décision pour le commanditaire (SDIS 33).
-* **Livrables :** Tableaux de bord de simulation du seuil optimal, cartographies des massifs prioritaires pour les rondes estivales, et calendrier hebdomadaire/horaire pour le dimensionnement des gardes postées.
+* **Livrables :** Tableau de bord modulaire Streamlit (`dataviz/app.py`), cartographies des massifs prioritaires pour les rondes estivales, et calendrier horaire pour le dimensionnement des gardes postées.
+* **Gouvernance des filtres interactifs (Décision DEC-008) :**
+  * *Version v1 :* Les filtres opérationnels (`Zone de massif` et `Interface WUI`) ciblent l'analyse spatiale (Onglet 2), garantissant une isolation stricte des communes et massifs sans fausser les indicateurs départementaux (vigilance Météo-France de l'Onglet 1, vacations globales de l'Onglet 3 et bilan de l'Onglet 4).
+  * *Évolutivité v2+ :* Le schéma en étoile DuckDB préserve toutes les clés dimensionnelles au grain de l'incendie, permettant d'étendre le filtrage croisé sur les autres onglets selon les retours utilisateurs avant la version finale.
