@@ -34,7 +34,7 @@ L'analyse croisée des retours d'expérience du SDIS 33, des archives Météo-Fr
 2. **Latence de l'attaque initiale sur parcelles isolées :**  
    En 2022, le délai moyen entre l'appel au 18/112 et l'arrivée du premier engin porteur d'eau (CCF) a atteint 18 minutes sur les secteurs reculés du Sud-Gironde. Or, la doctrine opérationnelle fixe le seuil critique d'extinction facile avant que le feu ne dépasse le premier hectare à moins de 10 minutes.
 3. **Sollicitation asymétrique et dimensionnement horaire des astreintes :**  
-   L'analyse historique démontre que plus de 80 % des éclosions critiques surviennent sur la plage horaire 14h00-18h00 UTC, lorsque la température est maximale, l'humidité de l'air minimale (< 30 %) et les brises thermiques actives. Le maintien d'astreintes rigides de 8h00 à 12h00 mobilise inutilement du budget sans couvrir le pic de danger.
+   L'analyse réelle sur la couche Gold (`gold.v_kpi_horaires`, `N = 554` feux 2024-2025) montre que la plage horaire 14h00-18h00 UTC concentre **50,5 % des départs de feux (`280/554`) et 59,0 % des surfaces brûlées (`144,4 ha / 244,8 ha`)**, lorsque la température est maximale, l'humidité minimale et les brises thermiques actives. Le maintien d'astreintes rigides de 8h00 à 12h00 mobilise inutilement du budget hors du pic de danger.
 4. **Risque de sur-réaction et loi de Goodhart :**  
    Face au traumatisme de 2022, la tentation du commandement serait d'abaisser tous les seuils d'alerte pour mobiliser les casernes en permanence. Cette sur-réaction ferait exploser le taux de fausses alertes, épuiserait les sapeurs-pompiers volontaires dès la mi-juillet et grèverait le budget de fonctionnement du SDIS.
 
@@ -47,10 +47,10 @@ Pour répondre au mandat du directeur départemental du SDIS 33, nous formalison
 ### Objectif SMART 1 : Fiabilisation de l'alerte précoce et calibrage du seuil critique (Questions Q2 et Q4)
 
 * **S (Spécifique) :** Calibrer un seuil de vigilance renforcée adapté à la Gironde pour éliminer les départs de feux significatifs (> 5 ha) survenus par surprise sous vigilance annoncée basse (Vert ou Jaune).
-* **M (Mesurable) :** Réduire le **Taux de feux non anticipés** à moins de 15 % sur la campagne estivale active (du 1er juin au 30 septembre 2027).  
-  *Garde-fou obligatoire (Loi de Goodhart) :* Maintenir le **Taux de fausses alertes** sous le plafond strict de 35 % pour éviter l'épuisement des effectifs et la sur-mobilisation budgétaire.
+* **M (Mesurable) :** Réduire le **Taux de feux non anticipés** de **80,0 % (`4/5` feux `> 5 ha` mesurés sur les étés 2024-2025, `N = 446` feux estivaux)** à moins de **15 %** sur la campagne estivale active (du 1er juin au 30 septembre 2027).  
+  *Garde-fou obligatoire (Loi de Goodhart) :* Ramener le **Taux de fausses alertes** de **40,0 % (`2/5` jours en vigilance Orange/Rouge sur les étés 2024-2025 sans feu `> 1 ha`)** sous le plafond strict de **35 %** pour éviter l'épuisement des effectifs et la sur-mobilisation budgétaire.
 * **A (Atteignable) :** Réalisable par le croisement prédictif à J+1 (`niveau_j1`) avec un correcteur d'anomalie physique locale (rafales de vent > 30 km/h et hygrométrie < 30 % issues des 31 stations terrestres).
-* **R (Réaliste) :** Testé et validé par rétro-simulation SQL sur les historiques de feux 2022-2026.
+* **R (Réaliste) :** Mesuré et audité par requête SQL sur la période officielle commune 2024-2025 (`DEC-007`), avec sensibilité `N = 3` vs `N = 2` documentée dans `kpi/02_fiches_indicateurs.md` et plan d'attribution ex-ante dans `kpi/03_attribution.md`.
 * **T (Temporel) :** Algorithme de calcul opérationnel et intégré au tableau de bord d'aide à la décision avant le 15 juin 2027.
 
 ### Objectif SMART 2 : Optimisation spatiale du prépositionnement préventif (Questions Q1 et Q5)
@@ -86,7 +86,7 @@ Chaque hypothèse sous-jacente à nos objectifs SMART est formellement auditée 
 | **Q2 (Fiabilité vigilance)** | L'indice départemental sous-estime le danger lors des journées à vent sec localisé (rafales > 30 km/h et $U < 30\%$). | **Si vraie :** Abaisser le seuil d'alerte dès que le vent dépasse 30 km/h.<br>**Si fausse :** Conserver les seuils nationaux sans modification. | **Oui :** Les prévisions de vent et d'humidité à J+1 et J+2 sont disponibles dès 17h00 la veille. | L'indice départemental moyenne les valeurs ; les stations terrestres isolent les couloirs de vent locaux. |
 | **Q4 (Départs sous vigilance basse)** | Les feux survenus sous indice Vert/Jaune résultent de micro-climats chauds non captés par la maille départementale. | **Si vraie :** Déclencher des patrouilles légères locales sur alertes de stations.<br>**Si fausse :** Revoir l'origine humaine des éclosions (malveillance, mégots). | **Oui :** Les mesures des 31 stations terrestres sont relevées en temps réel heure par heure. | Corrige l'effet de lissage spatial de l'indice national Météo des forêts. |
 | **Q5 (Gravité et surface)** | Une attaque initiale sous 10 minutes maintient 85 % des feux sous le seuil critique de 1 hectare. | **Si vraie :** Privilégier les patrouilles roulantes en forêt plutôt que l'attente en caserne.<br>**Si fausse :** Maintenir les équipages au centre de secours. | **Oui :** La localisation des pistes DFCI et des points d'eau est cartographiée en amont. | La BDIFF permet de corréler le délai d'intervention initial avec la surface finale détruite. |
-| **Q6 (Ventilation horaire)** | Plus de 80 % des départs majeurs éclatent entre 14h00 et 18h00 UTC sous l'effet du dôme thermique. | **Si vraie :** Décaler les vacations d'astreinte sur la tranche 12h00-20h00.<br>**Si fausse :** Conserver les gardes postées de jour de 8h00 à 16h00. | **Oui :** L'heure de l'astreinte est planifiée la veille pour le lendemain. | Optimise l'utilisation des deniers publics et des vacations sans surcoût budgétaire. |
+| **Q6 (Ventilation horaire)** | La plage 14h00-18h00 UTC concentre la majorité des surfaces brûlées sous l'effet du pic thermique (mesuré : `59,0 %` des surfaces et `50,5 %` des départs sur `N = 554` feux). | **Si vraie :** Décaler les vacations d'astreinte sur la tranche 12h00-20h00.<br>**Si fausse :** Conserver les gardes postées de jour de 8h00 à 16h00. | **Oui :** L'heure de l'astreinte est planifiée la veille pour le lendemain. | Optimise l'utilisation des deniers publics et des vacations sans surcoût budgétaire. |
 
 ---
 
@@ -96,5 +96,7 @@ Chaque hypothèse sous-jacente à nos objectifs SMART est formellement auditée 
   Un incendie majeur s'étendant sur plusieurs jours ou semaines (tel que le feu de Landiras) est **rattaché exclusivement à sa date et son heure de première alerte** (`date_premiere_alerte` dans la BDIFF). La décision de dimensionnement des secours se prend au matin du jour d'éclosion, les jours suivants relevant de la conduite de crise et de la lutte lourde.
 * **Périmètre temporel estival strict :**  
   Les indicateurs sont calculés sur la période estivale active (1er juin au 30 septembre), correspondant à la publication effective de la Météo des forêts. Les feux hivernaux de débroussaillement sont formellement isolés pour ne pas introduire de myopie temporelle.
-* **Filtrage des valeurs aberrantes et seuil plancher :**  
-  Pour éviter que des départs de feu insignifiants (mégots étouffés, feux de poubelle de 0,001 ha) ne faussent le taux de feux non anticipés, un seuil plancher de gravité opérationnelle à **5 hectares** est appliqué au numérateur comme au dénominateur.
+* **Filtrage des valeurs aberrantes, statistiques robustes et seuil plancher :**  
+  Pour éviter que des départs de feu insignifiants (mégots étouffés, feux de poubelle de 0,001 ha) ne faussent le taux de feux non anticipés, un seuil plancher de gravité opérationnelle à **5 hectares** est appliqué au numérateur comme au dénominateur. Pour toute analyse de surface brûlée, la **médiane** (`0,030 ha` en 2024 et 2025 sur l'ensemble des feux) est systématiquement affichée à côté de la moyenne (`0,462 ha` en 2024, `0,441 ha` en 2025), ainsi que l'effectif réel `N` derrière chaque pourcentage.
+* **Mesure post-déploiement et attribution :**  
+  Les valeurs mesurées ci-dessus constituent la situation de référence (baseline `2024-2025`). Le protocole d'évaluation causale pour 2027 (groupe de comparaison Landes `40`, Dordogne `24`, Lot-et-Garonne `47`) est formalisé dans `kpi/03_attribution.md`.

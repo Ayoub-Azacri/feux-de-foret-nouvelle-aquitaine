@@ -276,3 +276,21 @@ Lien vers le journal complet des arbitrages : `docs/journal-des-decisions.md`
 | **DEC-004** | 17/11/2026 | Youssef EL HAJJI | Q4 | Approximer | Grain départemental uniforme de la vigilance masquant les micro-climats | Croisement avec les stations terrestres locales pour isoler les anomalies thermiques |
 | **DEC-005** | 18/11/2026 | Ayoub AZACRI | Q5 | Renoncer | Heure d'extinction du feu absente de la BDIFF (cinétique ha/h impossible) | Renoncement à la vitesse d'expansion au profit de la surface moyenne finale détruite |
 | **DEC-006** | 18/11/2026 | Ayoub AZACRI | Q6 | Approximer | Absence des données de comptabilité analytique interne du SDIS 33 | Paramétrage d'un coût forfaitaire indicatif renseigné par le commanditaire |
+| **DEC-007** | 21/11/2026 | Équipe SDIS 33 | Q4 | Intégrer | Alignement sur l'ère officielle Météo des forêts (`2024-2025`, 554 feux) | Comparaison limitée à 2 exercices consolidés avant clôture de 2026 |
+| **DEC-008** | 21/11/2026 | Équipe SDIS 33 | DataViz | Cibler | Filtres massif/WUI limités à l'onglet 2 en v1 pour respecter le grain départemental | Onglets 1, 3 et 4 agrégés au département en v1 (extension prévue en v2+) |
+| **DEC-009** | 07/12/2026 | Équipe SDIS 33 | KPI S3 | Documenter | Baseline mesurée sur 100 % Gold avec `N` et médiane ; bruit KPI 1 non estimable sur 2 étés | Seuils `15 %` / `35 %` maintenus comme plafonds opérationnels en attendant 2026 |
+| **DEC-010** | 07/12/2026 | Équipe SDIS 33 | Attribution | Figer | Groupe témoin ex-ante (`40` Landes, `24` Dordogne, `47` Lot-et-Garonne) pour 2027 | Risque d'événement météo strictement localisé ou d'évolution d'un département témoin |
+
+---
+
+## 15. Indicateurs, situation de référence et attribution
+
+Les définitions opérationnelles complètes, tests de sensibilité, proxies et seuils d'alerte sont tenus à jour dans `kpi/02_fiches_indicateurs.md`. Les objectifs SMART mesurés figurent dans `kpi/01_diagnostic_objectifs.md` et le plan d'attribution ex-ante 2027 dans `kpi/03_attribution.md`.
+
+| Indicateur | Vue Gold / Source | Situation de référence mesurée (`2024-2025`) | Statut du bruit / Remarque | Fiche de référence |
+| :--- | :--- | :--- | :--- | :--- |
+| Taux de feux majeurs (`> 5 ha`) non anticipés (`N = 3` Orange) | `gold.v_kpi_vigilance` | `80,0 %` (`4/5` feux `> 5 ha`, sur `N = 446` feux estivaux) | Non estimable sur 2 étés (`DEC-009`) ; passe à `0/5` (`0,0 %`) si `N = 2` (Jaune) | `kpi/02_fiches_indicateurs.md` |
+| Garde-fou : taux de fausses alertes (`N = 3` Orange) | `gold.v_kpi_vigilance` | `40,0 %` (`2/5` jours sur `2024-2025` sans feu `> 1 ha`, après exclusion de `2026`) | Passe à `72,73 %` (`40/55` jours) si `N = 2` (Jaune) | `kpi/02_fiches_indicateurs.md` |
+| Exposition spatiale et proxy attaque rapide (`< 1 ha`) | `gold.v_kpi_massifs`, `gold.v_kpi_communes_ranking` | `72,0 %` (`18/25`) en 2024 et `88,4 %` (`372/421`) en 2025 contenus `< 1 ha` ; médiane `0,030 ha` | `heure_premiere_intervention` absent de BDIFF (proxy documenté) | `kpi/02_fiches_indicateurs.md` |
+| Concentration horaire sur pic thermique (`14h-18h UTC`) | `gold.v_kpi_horaires` | `50,5 %` des départs (`280/554`) et `59,0 %` des surfaces (`144,4 ha`) | Proxy public ; disponibilité réelle `< 3 min` mesurée post-déploiement | `kpi/02_fiches_indicateurs.md` |
+| Plan d'attribution 2027 (Difference-in-Differences) | `bronze.raw_bdiff` (`33` vs `40`, `24`, `47`) | Protocole ex-ante figé (`DEC-010`), aucun résultat fabriqué | Comparabilité vérifiée sur `2024-2025` ; bruit long à calculer sur BDIFF `2006-2026` | `kpi/03_attribution.md` |

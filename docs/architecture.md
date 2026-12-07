@@ -129,7 +129,7 @@ flowchart TD
 ### Couche 5 : Données prêtes pour l'analyse (Vues Gold sous DuckDB)
 * **Rôle :** Vues SQL matérialisées et optimisées répondant en moins de 10 ms aux sollicitations de l'interface Streamlit.
 * **Les 6 vues Gold de référence :**
-  1. `gold.v_kpi_vigilance` : Matrice de confusion et calcul des taux de feux non anticipés (80%) et de fausses alertes (84,21%).
+  1. `gold.v_kpi_vigilance` : Matrice de confusion sur la période commune `2024-2025` et calcul des taux de feux non anticipés (`80,0 %`, `4/5`) et de fausses alertes (`40,0 %`, `2/5`).
   2. `gold.v_kpi_massifs` : Surfaces brûlées et parts relatives par massif forestier DFCI et selon l'interface forêt-habitat (WUI).
   3. `gold.v_kpi_horaires` : Concentration des éclosions par créneau horaire, isolant le pic thermique 14h-18h UTC (59,1% des surfaces).
   4. `gold.v_kpi_communes_ranking` : Classement communal sans trou via fonction de fenêtrage `DENSE_RANK()`.
