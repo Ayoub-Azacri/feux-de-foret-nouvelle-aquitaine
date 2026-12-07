@@ -44,6 +44,7 @@ base_jours_vigilance AS (
     JOIN gold.dim_calendrier d ON m.date_jour = d.date_jour
     WHERE d.est_ete = TRUE
       AND m.niveau_danger_mdf >= 3
+      AND d.annee IN (SELECT DISTINCT EXTRACT(YEAR FROM date_jour)::INTEGER FROM gold.fait_feux)
     GROUP BY d.date_jour
 ),
 feux_par_jour AS (
