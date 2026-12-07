@@ -118,4 +118,36 @@
 * **Ce que la décision coûte (biais et limites) :** les graphiques horaires et pluriannuels restent pour l'instant agrégés sur toute la Gironde. L'extension interactive par massif sur ces onglets est documentée pour la feuille de route v2+.
 * **Statut :** validée.
 
+---
+
+## DEC-009 : Fenêtre historique retenue, statut du bruit inter-annuel et statistiques robustes (Séance 3)
+
+* **Date :** 7 décembre 2026
+* **Auteurs :** Ayoub AZACRI, Youssef DEKHAIL, Youssef EL HAJJI, Omar HAKIK
+* **Question rattachée :** Mesure des indicateurs KPI (`kpi/02_fiches_indicateurs.md` et `kpi/01_diagnostic_objectifs.md`)
+* **Manque identifié :** la fiche v0 annonçait une faisabilité sur un échantillon de 10 feux de 2022 alors que la Météo des forêts ne couvre que `2024-2025`, n'affichait pas l'effectif `N` derrière les pourcentages ni la médiane des surfaces, et la vue `gold.v_kpi_vigilance` comptait par erreur les `14` jours d'alerte de l'été `2026` (sans feux BDIFF chargés), gonflant artificiellement les fausses alertes à `84,21 %` (`16/19`).
+* **Décision retenue :** `corriger` la vue `gold.v_kpi_vigilance` pour restreindre `gold.dim_meteo` aux années effectivement présentes dans `gold.fait_feux` (`2024-2025`, ramenant les fausses alertes à `2/5 = 40,0 %` pour `N = 3` Orange et `40/55 = 72,73 %` pour `N = 2` Jaune), afficher systématiquement `N` et la médiane (`0,030 ha` vs moyenne `0,441 ha` en 2025), et déclarer le bruit inter-annuel du KPI 1 **non estimable de façon robuste** sur seulement 2 étés (`0` feu `> 5 ha` en 2024, `5` en 2025).
+* **Raison métier et technique :**
+  1. Un taux de `80,0 %` calculé sur `N = 5` feux (`4/5`) change de 20 points pour un seul incendie ; afficher `N` évite toute sur-interprétation.
+  2. La moyenne est tirée 15 fois au-dessus de la médiane par quelques feux majeurs (jusqu'à `26,3 ha`).
+  3. Avec seulement 2 étés de Météo des forêts disponibles, on ne peut pas séparer statistiquement tendance et bruit ; l'intégration de l'archive BDIFF longue (`2006-2026`) est planifiée avant la saison 2027 pour estimer le bruit de fond des surfaces médianes.
+* **Ce que la décision coûte (biais et limites) :** les seuils cibles actuels (`<= 15 %` de feux non anticipés, `<= 35 %` de fausses alertes) restent des plafonds opérationnels commanditaires en attente d'une 3e campagne Météo des forêts (`2026`) pour un calibrage statistique du bruit.
+* **Statut :** validée.
+
+---
+
+## DEC-010 : Groupe de comparaison ex-ante pour le plan d'attribution 2027 (`kpi/03_attribution.md`)
+
+* **Date :** 7 décembre 2026
+* **Auteurs :** Ayoub AZACRI, Omar HAKIK, Youssef DEKHAIL, Youssef EL HAJJI
+* **Question rattachée :** Attribution causale post-déploiement (`kpi/03_attribution.md`)
+* **Manque identifié :** sans territoire témoin défini avant déploiement, une baisse des surfaces brûlées en Gironde en 2027 pourrait provenir d'un été plus humide et non du dispositif SDIS 33.
+* **Décision retenue :** `figer` en amont un groupe de comparaison composé des **Landes (`40`)** en comparateur principal (même Massif des Landes de Gascogne en pin maritime et même dynamique `2024-2025` : `17 -> 192` feux estivaux, `5` feux `> 5 ha` en 2025), complété par la **Dordogne (`24`)** (`7 -> 252` feux) et le **Lot-et-Garonne (`47`)** en analyse de sensibilité, avec lecture par différence de différences sur `BDIFF` et `Météo des forêts`.
+* **Raison métier et technique :**
+  1. Comparabilité vérifiée sur `bronze.raw_bdiff` (`22 508` lignes nationales) : même région Nouvelle-Aquitaine, même climat atlantique et même rebond entre 2024 et 2025.
+  2. Mêmes sources officielles, mêmes dates (`1er juin - 30 septembre`) et mêmes définitions opérationnelles.
+  3. Choix commité avant la saison 2027 pour interdire toute sélection opportuniste après coup.
+* **Ce que la décision coûte (biais et limites) :** un événement météo très localisé ou l'adoption d'un outil similaire par un département témoin en 2027 imposerait d'ajuster le panier témoin avec une nouvelle entrée au journal des décisions.
+* **Statut :** validée.
+
 
