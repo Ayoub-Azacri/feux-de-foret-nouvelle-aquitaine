@@ -1,6 +1,6 @@
 # Glossaire : Nouvelle-Aquitaine (Gironde - SDIS 33)
 
-Dernière mise à jour : 2026-11-17
+Dernière mise à jour : 2026-12-07
 
 ## Chef de centre
 
@@ -196,3 +196,116 @@ Dernière mise à jour : 2026-11-17
 * **Statut :** validé.
 * **Origine de la définition :** BDIFF (norme nationale d'enregistrement des incendies de forêt).
 * **Ajouté par :** Ayoub AZACRI, 2026-11-17.
+
+
+---
+
+# Termes de mesure, bruit et attribution (Séance 3)
+
+## Situation de référence (Baseline)
+
+* **Définition :** Valeur mesurée d'un indicateur avant le déploiement de la recommandation, servant de point de comparaison objectif sur une période équivalente.
+* **Registre :** Concept statistique et de pilotage KPI.
+* **Contexte d'usage :** Mesure initiale des indicateurs SDIS 33 dans `kpi/01_diagnostic_objectifs.md` et `kpi/02_fiches_indicateurs.md` avant la saison 2027.
+* **Sources et colonnes :** Couche Gold de `feux_foret_nouvelle_aquitaine.duckdb` (`2024-2025`, `N = 554` feux, `446` estivaux).
+* **Règle retenue :** Toujours exprimer la baseline avec son effectif réel `N` et sa période exacte (ex. `80,0 %` sur `4/5` feux `> 5 ha` en étés `2024-2025`).
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Saisonnalité
+
+* **Définition :** Motif de variation qui se répète à intervalle régulier dans une série temporelle (heure de la journée, semaine vs week-end, mois d'été vs hiver).
+* **Registre :** Composante de série temporelle.
+* **Contexte d'usage :** Explication du pic estival (juin à septembre, pic en août) et du pic thermique journalier (`14h-18h UTC`).
+* **Règle retenue :** Comparer uniquement des périodes équivalentes (été contre été, août contre août), jamais septembre contre août.
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Tendance
+
+* **Définition :** Évolution de fond à long terme d'un indicateur sur plusieurs années (hausse, baisse ou stagnation), indépendante des cycles saisonniers.
+* **Registre :** Composante de série temporelle.
+* **Contexte d'usage :** Vérification de l'évolution pluriannuelle des feux avant d'estimer le bruit historique.
+* **Règle retenue :** Sur 2 étés seulement (`2024-2025`), aucune tendance statistique n'est affirmée ; une série longue BDIFF (`2006-2026`) est requise avant mai 2027 (`DEC-009`).
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Résidu et bruit historique
+
+* **Définition :** Variation naturelle qui subsiste dans une série après retrait de la tendance et de la saisonnalité. Le bruit mesure l'amplitude habituelle des fluctuations d'une année sur l'autre sans changement d'organisation.
+* **Registre :** Concept statistique de suivi KPI.
+* **Contexte d'usage :** Distinction entre un vrai signal opérationnel et une variation climatique habituelle.
+* **Règle retenue :** Pour `gold.v_kpi_vigilance`, le bruit inter-annuel est déclaré « non estimable de façon robuste » sur 2 saisons Météo des forêts (`DEC-009`).
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Seuil d'alerte raisonné
+
+* **Définition :** Valeur charnière fixée au-delà du bruit habituel observé sur l'historique (ou comme plafond opérationnel tracé) et liée à une décision écrite précise.
+* **Registre :** Règle de gouvernance KPI.
+* **Contexte d'usage :** Déclenchement d'une révision du dispositif CODIS si un indicateur dépasse son seuil (`> 15 %` de feux non anticipés ou `> 35 %` de fausses alertes).
+* **Règle retenue :** Aucun seuil n'est fixé sans décision associée ni justification tracée dans `docs/journal-des-decisions.md`.
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Attribution (Causalité)
+
+* **Définition :** Raisonnement permettant d'isoler la part d'évolution d'un indicateur réellement causée par l'action déployée, au-delà des variations naturelles du climat ou des changements de mesure.
+* **Registre :** Évaluation d'impact décisionnel.
+* **Contexte d'usage :** Formalisation du protocole ex-ante 2027 dans `kpi/03_attribution.md` via la différence de différences (`Effet attribuable = Évolution Gironde - Évolution groupe de comparaison`).
+* **Règle retenue :** Tant que l'outil n'est pas déployé, on rédige le plan d'attribution et jamais un faux résultat.
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Groupe de comparaison
+
+* **Définition :** Ensemble de territoires non équipés de la solution mais comparables au territoire traité (même région, climat proche, couvert végétal similaire, dynamique historique suivie), défini en amont avant d'observer les résultats.
+* **Registre :** Protocole d'attribution causale.
+* **Contexte d'usage :** Comparaison ex-ante de la Gironde (`33`) aux Landes (`40`, comparateur principal), à la Dordogne (`24`) et au Lot-et-Garonne (`47`) dans `kpi/03_attribution.md` (`DEC-010`).
+* **Règle retenue :** Figé en amont dans `DEC-010` sur les mêmes sources (`BDIFF`, `Météo des forêts`) et la même période (`1er juin - 30 septembre`).
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Proxy et sens du biais
+
+* **Définition :** Variable de remplacement mesurable utilisée lorsqu'un champ idéal est absent des données publiques, accompagnée de son biais connu et du sens de ce biais (surestimation ou sous-estimation).
+* **Registre :** Méthodologie de mesure KPI.
+* **Contexte d'usage :** Remplacement de `heure_premiere_intervention` (absent de BDIFF) par la part des feux contenus `< 1 ha` (risque de surestimation de la rapidité) et des mains courantes d'astreinte par `gold.v_kpi_horaires`.
+* **Règle retenue :** Tout proxy est déclaré explicitement dans `kpi/02_fiches_indicateurs.md` avec son sens de biais.
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Statistique robuste (Médiane)
+
+* **Définition :** Indicateur statistique peu sensible aux valeurs extrêmes ou aberrantes. La médiane partage les observations ordonnées en deux moitiés égales (50 % en dessous, 50 % au-dessus).
+* **Registre :** Statistique descriptive.
+* **Contexte d'usage :** Lecture des surfaces brûlées en Gironde où la moyenne (`0,441 ha` en 2025) est presque 15 fois supérieure à la médiane (`0,030 ha`) à cause de quelques grands incendies (jusqu'à `26,3 ha`).
+* **Règle retenue :** Toujours afficher la médiane à côté de la moyenne sur les surfaces brûlées.
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Feu majeur (> 5 ha)
+
+* **Définition :** Incendie de forêt en Gironde ayant parcouru une surface totale strictement supérieure à `5,0` hectares (`surface_brulee_ha > 5.0`), seuil plancher retenu pour évaluer la fiabilité de la vigilance.
+* **Registre :** Qualification opérationnelle SDIS 33.
+* **Sources et colonnes :** `gold.fait_feux.surface_brulee_ha`, `gold.v_kpi_vigilance` (`est_feu_majeur`).
+* **Règle retenue :** Seuil strict `> 5,0 ha` appliqué au numérateur et au dénominateur du KPI 1 (`N = 5` feux sur les étés `2024-2025`).
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Interface forêt-habitat (WUI)
+
+* **Définition :** Zone de contact entre un massif forestier inflammable et des zones habitées, campings ou infrastructures exposées au risque incendie.
+* **Registre :** Vulnérabilité territoriale DFCI.
+* **Sources et colonnes :** `gold.dim_communes.statut_wui` (`Très Fort`, `Fort`, `Moyen`, `Faible`), `gold.v_kpi_massifs`.
+* **Règle retenue :** Utilisée comme axe de filtrage spatial sur l'onglet 2 du tableau de bord Streamlit (`DEC-008`).
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+## Garde postée
+
+* **Définition :** Mobilisation préventive d'équipages de sapeurs-pompiers (professionnels et volontaires) présents en caserne ou pré-positionnés sur des carrefours forestiers pour garantir un départ en moins de 3 minutes.
+* **Registre :** Organisation opérationnelle SDIS 33.
+* **Contexte d'usage :** Arbitrage quotidien de 06h00 à Belin-Béliet et recalibrage horaire `12h-20h` sur le pic thermique `14h-18h UTC` (coût indicatif `11,50 €/h`, `368 €/jour` par camion de 4 hommes sur 8 heures, `DEC-006`).
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-07.
