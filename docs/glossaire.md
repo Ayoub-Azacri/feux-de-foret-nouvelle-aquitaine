@@ -309,3 +309,18 @@ Dernière mise à jour : 2026-12-07
 * **Contexte d'usage :** Arbitrage quotidien de 06h00 à Belin-Béliet et recalibrage horaire `12h-20h` sur le pic thermique `14h-18h UTC` (coût indicatif `11,50 €/h`, `368 €/jour` par camion de 4 hommes sur 8 heures, `DEC-006`).
 * **Statut :** validé.
 * **Ajouté par :** Omar HAKIK, 2026-12-07.
+
+
+---
+
+# Termes Copernicus ERA5 FWI et historique 10 ans (`DEC-013`)
+
+## Dangerosité du feu (Copernicus ERA5 FWI vs Météo des forêts)
+
+* **Définition :** Mesure synthétique quotidienne du risque d'éclosion et de propagation d'un feu de forêt combinant température, humidité de l'air, vent et sécheresse des sols.
+* **Registre :** Indicateur météorologique opérationnel (divergence tranchée entre deux sources).
+* **Contexte d'usage :** Deux sources existent pour la Gironde (`33`) : `Météo des forêts` (Météo-France, 4 niveaux, disponible uniquement sur `2024-2025`) et `Copernicus ERA5 FWI` (réanalyse européenne ERA5 + formule canadienne Van Wagner 1987, 6 classes EFFIS, disponible sur 10 ans `2016-2025`).
+* **Sources et colonnes :** `silver.copernicus_fwi_jour` (`fwi`, `classe_danger_effis`, `libelle_danger_effis`) et `silver.vigilance_clean` (`niveau_danger_j1`).
+* **Règle retenue :** Après validation croisée sur les `240` jours d'été communs `2024-2025` (`r = 0,995` sur `Tmax`, `r = 0,720` entre FWI et MDF ; `FWI >= 38,0` anticipe `4/4` feux `> 5 ha` en `34` jours contre `55` jours pour MDF Jaune), **Copernicus ERA5 FWI** est retenu comme définition officielle de dangerosité pour l'analyse pluriannuelle 10 ans (`gold.v_kpi_vigilance_10y`, seuil calibré `FWI >= 30,0`), tandis que `Météo des forêts` reste suivi dans `gold.v_kpi_vigilance` pour l'audit réglementaire `2024-2025` (`DEC-013`).
+* **Statut :** validé.
+* **Ajouté par :** Omar HAKIK, 2026-12-08.

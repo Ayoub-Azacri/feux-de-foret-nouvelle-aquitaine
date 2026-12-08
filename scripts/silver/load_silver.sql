@@ -109,3 +109,31 @@ SELECT
     CASE WHEN TRIM(ESSENCE) = 'Pin maritime' THEN TRUE ELSE FALSE END AS est_pin_maritime
 FROM ST_Read('data/raw/bd_foret/BDFORET_2-0__SHP_LAMB93_D033_2017-05-10/BDFORET/1_DONNEES_LIVRAISON/BDF_2-0_SHP_LAMB93_D033/FORMATION_VEGETALE.shp')
 GROUP BY 1, 2, 5;
+
+-- -----------------------------------------------------------------------------
+-- 5. Load silver.copernicus_fwi_jour (Gironde 2016-2025)
+-- -----------------------------------------------------------------------------
+TRUNCATE TABLE silver.copernicus_fwi_jour;
+
+INSERT INTO silver.copernicus_fwi_jour
+SELECT
+    CAST(TRIM(date_jour) AS DATE) AS date_jour,
+    TRIM(num_dep) AS num_dep,
+    CAST(latitude AS DOUBLE) AS latitude,
+    CAST(longitude AS DOUBLE) AS longitude,
+    CAST(temperature_max_c AS DOUBLE) AS temperature_max_c,
+    CAST(humidite_min_pct AS DOUBLE) AS humidite_min_pct,
+    CAST(vent_max_kmh AS DOUBLE) AS vent_max_kmh,
+    CAST(pluie_mm AS DOUBLE) AS pluie_mm,
+    CAST(ffmc AS DOUBLE) AS ffmc,
+    CAST(dmc AS DOUBLE) AS dmc,
+    CAST(dc AS DOUBLE) AS dc,
+    CAST(isi AS DOUBLE) AS isi,
+    CAST(bui AS DOUBLE) AS bui,
+    CAST(fwi AS DOUBLE) AS fwi,
+    CAST(classe_danger_effis AS INTEGER) AS classe_danger_effis,
+    TRIM(libelle_danger_effis) AS libelle_danger_effis
+FROM bronze.raw_copernicus_fwi
+WHERE TRY_CAST(TRIM(date_jour) AS DATE) IS NOT NULL
+  AND TRY_CAST(fwi AS DOUBLE) IS NOT NULL
+QUALIFY ROW_NUMBER() OVER (PARTITION BY CAST(TRIM(date_jour) AS DATE) ORDER BY date_jour) = 1;

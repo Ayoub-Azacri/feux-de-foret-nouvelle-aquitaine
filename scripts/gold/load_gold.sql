@@ -6,7 +6,7 @@
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- 1. Populate Dimension: dim_calendrier (2020-01-01 to 2026-12-31)
+-- 1. Populate Dimension: dim_calendrier (2016-01-01 to 2026-12-31)
 -- -----------------------------------------------------------------------------
 TRUNCATE TABLE gold.dim_calendrier;
 
@@ -21,7 +21,7 @@ SELECT
     strftime(d, '%A') AS libelle_jour,
     CASE WHEN EXTRACT(MONTH FROM d) IN (6, 7, 8, 9) THEN TRUE ELSE FALSE END AS est_ete,
     CASE WHEN EXTRACT(ISODOW FROM d) IN (6, 7) THEN TRUE ELSE FALSE END AS est_weekend
-FROM range(DATE '2020-01-01', DATE '2027-01-01', INTERVAL 1 DAY) AS t(d);
+FROM range(DATE '2016-01-01', DATE '2027-01-01', INTERVAL 1 DAY) AS t(d);
 
 -- -----------------------------------------------------------------------------
 -- 2. Populate Dimension: dim_communes (Gironde Communes & Forestry Vulnerability)
@@ -100,6 +100,27 @@ FROM silver.meteo_stations_clean m
 LEFT JOIN silver.vigilance_clean v 
   ON CAST(m.timestamp_utc AS DATE) = v.date_jour
 GROUP BY m.station_id, m.nom_station, CAST(m.timestamp_utc AS DATE), v.niveau_danger_j1, v.libelle_danger_j1;
+
+-- Backfill 2016-2019 (pre-station archive) into dim_meteo using Copernicus ERA5 Gironde
+INSERT INTO gold.dim_meteo
+SELECT
+    '33281001' AS station_id,
+    'GIRONDE_COPERNICUS_ERA5' AS nom_station,
+    c.date_jour,
+    ROUND(c.temperature_max_c, 1) AS temperature_max_c,
+    ROUND(c.temperature_max_c, 1) AS temperature_moy_c,
+    ROUND(c.humidite_min_pct, 1) AS humidite_min_pct,
+    ROUND(c.vent_max_kmh, 1) AS vitesse_vent_max_kmh,
+    ROUND(c.vent_max_kmh, 1) AS vitesse_vent_moy_kmh,
+    ROUND(c.vent_max_kmh, 1) AS rafale_max_kmh,
+    1 AS niveau_danger_mdf,
+    'Non publié (pré-MDF)' AS libelle_danger_mdf
+FROM silver.copernicus_fwi_jour c
+WHERE NOT EXISTS (
+    SELECT 1 FROM gold.dim_meteo m
+    WHERE m.station_id = '33281001'
+      AND m.date_jour = c.date_jour
+);
 
 -- -----------------------------------------------------------------------------
 -- 4. Populate Central Fact Table: fait_feux
