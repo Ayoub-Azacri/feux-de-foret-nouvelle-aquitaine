@@ -23,6 +23,7 @@ WITH base_feux_ete AS (
     JOIN gold.dim_calendrier d ON f.date_jour = d.date_jour
     JOIN gold.dim_meteo m ON f.station_id = m.station_id AND f.date_jour = m.date_jour
     WHERE d.est_ete = TRUE
+      AND d.annee IN (SELECT DISTINCT EXTRACT(YEAR FROM date_jour)::INTEGER FROM silver.vigilance_clean)
 ),
 aggregat_feux AS (
     SELECT 
@@ -45,6 +46,7 @@ base_jours_vigilance AS (
     WHERE d.est_ete = TRUE
       AND m.niveau_danger_mdf >= 3
       AND d.annee IN (SELECT DISTINCT EXTRACT(YEAR FROM date_jour)::INTEGER FROM gold.fait_feux)
+      AND d.annee IN (SELECT DISTINCT EXTRACT(YEAR FROM date_jour)::INTEGER FROM silver.vigilance_clean)
     GROUP BY d.date_jour
 ),
 feux_par_jour AS (
@@ -241,4 +243,148 @@ JOIN gold.fait_feux f ON d.date_jour = f.date_jour
 WHERE d.est_ete = TRUE
 GROUP BY d.mois, d.libelle_mois
 ORDER BY d.mois ASC;
+
+-- -----------------------------------------------------------------------------
+-- 7. View: gold.v_validation_copernicus_mdf (Cross-validation 2024-2025)
+-- Purpose: Compare Copernicus ERA5 FWI, Météo des forêts, and Météo-France stations
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE VIEW gold.v_validation_copernicus_mdf AS
+WITH meteo_jour AS (
+    SELECT
+        date_jour,
+        ROUND(AVG(temperature_max_c), 2) AS station_tmax_c,
+        ROUND(AVG(humidite_min_pct), 2) AS station_rhmin_pct,
+        ROUND(AVG(vitesse_vent_max_kmh), 2) AS station_vent_max_kmh
+    FROM gold.dim_meteo
+    WHERE nom_station <> 'GIRONDE_COPERNICUS_ERA5'
+    GROUP BY date_jour
+),
+feux_jour AS (
+    SELECT
+        date_jour,
+        COUNT(*) AS nb_feux,
+        COUNT(*) FILTER (WHERE surface_brulee_ha > 1.0) AS nb_feux_sup_1ha,
+        COUNT(*) FILTER (WHERE surface_brulee_ha > 5.0) AS nb_feux_sup_5ha,
+        ROUND(SUM(surface_brulee_ha), 2) AS surface_totale_ha
+    FROM gold.fait_feux
+    GROUP BY date_jour
+)
+SELECT
+    v.date_jour,
+    EXTRACT(YEAR FROM v.date_jour)::INTEGER AS annee,
+    v.niveau_danger_j1 AS niveau_mdf,
+    v.libelle_danger_j1 AS libelle_mdf,
+    c.fwi AS copernicus_fwi,
+    c.classe_danger_effis,
+    c.libelle_danger_effis,
+    c.temperature_max_c AS copernicus_tmax_c,
+    c.humidite_min_pct AS copernicus_rhmin_pct,
+    c.vent_max_kmh AS copernicus_vent_max_kmh,
+    c.pluie_mm AS copernicus_pluie_mm,
+    m.station_tmax_c,
+    m.station_rhmin_pct,
+    m.station_vent_max_kmh,
+    COALESCE(f.nb_feux, 0) AS nb_feux,
+    COALESCE(f.nb_feux_sup_1ha, 0) AS nb_feux_sup_1ha,
+    COALESCE(f.nb_feux_sup_5ha, 0) AS nb_feux_sup_5ha,
+    COALESCE(f.surface_totale_ha, 0.0) AS surface_totale_ha
+FROM silver.vigilance_clean v
+JOIN silver.copernicus_fwi_jour c ON v.date_jour = c.date_jour
+LEFT JOIN meteo_jour m ON v.date_jour = m.date_jour
+LEFT JOIN feux_jour f ON v.date_jour = f.date_jour
+WHERE EXTRACT(YEAR FROM v.date_jour)::INTEGER IN (
+    SELECT DISTINCT EXTRACT(YEAR FROM date_jour)::INTEGER FROM gold.fait_feux
+)
+ORDER BY v.date_jour ASC;
+
+-- -----------------------------------------------------------------------------
+-- 8. View: gold.v_kpi_vigilance_10y (10-Year Summer Vigilance 2016-2025, FWI >= 21.3 High)
+-- Purpose: Measure inter-annual noise across 10 summers using Copernicus ERA5 FWI
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE VIEW gold.v_kpi_vigilance_10y AS
+WITH feux_jour AS (
+    SELECT
+        date_jour,
+        COUNT(*) AS nb_feux,
+        COUNT(*) FILTER (WHERE surface_brulee_ha > 1.0) AS nb_feux_sup_1ha,
+        COUNT(*) FILTER (WHERE surface_brulee_ha > 5.0) AS nb_feux_sup_5ha,
+        ROUND(SUM(surface_brulee_ha), 2) AS surface_totale_ha
+    FROM gold.fait_feux
+    GROUP BY date_jour
+),
+base_ete AS (
+    SELECT
+        d.annee,
+        c.date_jour,
+        c.fwi,
+        c.classe_danger_effis,
+        COALESCE(f.nb_feux, 0) AS nb_feux,
+        COALESCE(f.nb_feux_sup_1ha, 0) AS nb_feux_sup_1ha,
+        COALESCE(f.nb_feux_sup_5ha, 0) AS nb_feux_sup_5ha,
+        COALESCE(f.surface_totale_ha, 0.0) AS surface_totale_ha
+    FROM silver.copernicus_fwi_jour c
+    JOIN gold.dim_calendrier d ON c.date_jour = d.date_jour
+    LEFT JOIN feux_jour f ON c.date_jour = f.date_jour
+    WHERE d.est_ete = TRUE
+)
+SELECT
+    annee,
+    SUM(nb_feux) AS total_feux_estivaux,
+    SUM(nb_feux_sup_5ha) AS feux_majeurs_sup_5ha,
+    SUM(CASE WHEN classe_danger_effis < 4 THEN nb_feux_sup_5ha ELSE 0 END) AS feux_sup_5ha_non_anticipes,
+    ROUND(
+        SUM(CASE WHEN classe_danger_effis < 4 THEN nb_feux_sup_5ha ELSE 0 END)::DOUBLE
+        / NULLIF(SUM(nb_feux_sup_5ha), 0) * 100.0,
+        2
+    ) AS taux_non_anticipes_pct,
+    COUNT(*) FILTER (WHERE classe_danger_effis >= 4) AS jours_fwi_high_plus,
+    COUNT(*) FILTER (WHERE classe_danger_effis >= 4 AND nb_feux_sup_1ha = 0) AS jours_fausses_alertes,
+    ROUND(
+        COUNT(*) FILTER (WHERE classe_danger_effis >= 4 AND nb_feux_sup_1ha = 0)::DOUBLE
+        / NULLIF(COUNT(*) FILTER (WHERE classe_danger_effis >= 4), 0) * 100.0,
+        2
+    ) AS taux_fausses_alertes_pct,
+    ROUND(SUM(surface_totale_ha), 1) AS surface_estivale_ha
+FROM base_ete
+GROUP BY annee
+ORDER BY annee ASC;
+
+-- -----------------------------------------------------------------------------
+-- 9. View: gold.v_kpi_semaine_weekend (Weekday vs Weekend Analysis, 2016-2025)
+-- Purpose: Compare fire frequency and burned area between weekdays and weekends
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE VIEW gold.v_kpi_semaine_weekend AS
+WITH jours_calendrier AS (
+    SELECT
+        est_weekend,
+        COUNT(*) AS nb_jours_periode
+    FROM gold.dim_calendrier
+    WHERE annee BETWEEN 2016 AND 2025
+    GROUP BY est_weekend
+),
+feux_agreges AS (
+    SELECT
+        d.est_weekend,
+        COUNT(f.id_incendie) AS nb_feux,
+        COUNT(f.id_incendie) FILTER (WHERE f.surface_brulee_ha > 5.0) AS nb_feux_sup_5ha,
+        ROUND(SUM(f.surface_brulee_ha), 1) AS surface_totale_ha,
+        ROUND(MEDIAN(f.surface_brulee_ha), 4) AS surface_mediane_ha
+    FROM gold.fait_feux f
+    JOIN gold.dim_calendrier d ON f.date_jour = d.date_jour
+    GROUP BY d.est_weekend
+)
+SELECT
+    CASE WHEN f.est_weekend THEN 'Week-end (Sam-Dim)' ELSE 'Semaine (Lun-Ven)' END AS periode_semaine,
+    f.est_weekend,
+    j.nb_jours_periode,
+    f.nb_feux,
+    ROUND(f.nb_feux::DOUBLE / NULLIF(SUM(f.nb_feux) OVER (), 0) * 100.0, 2) AS part_feux_pct,
+    ROUND(f.nb_feux::DOUBLE / NULLIF(j.nb_jours_periode, 0), 3) AS feux_par_jour,
+    f.nb_feux_sup_5ha,
+    f.surface_totale_ha,
+    ROUND(f.surface_totale_ha / NULLIF(SUM(f.surface_totale_ha) OVER (), 0) * 100.0, 2) AS part_surface_pct,
+    f.surface_mediane_ha
+FROM feux_agreges f
+JOIN jours_calendrier j ON f.est_weekend = j.est_weekend
+ORDER BY f.est_weekend ASC;
 

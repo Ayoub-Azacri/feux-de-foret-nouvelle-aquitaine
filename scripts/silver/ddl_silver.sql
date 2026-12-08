@@ -74,3 +74,25 @@ CREATE OR REPLACE TABLE silver.foret_essences_clean (
     est_pin_maritime     BOOLEAN NOT NULL,
     PRIMARY KEY (libelle_essence, formation_vegetale)
 );
+
+-- -----------------------------------------------------------------------------
+-- 5. Cleaned Daily Copernicus ERA5 Weather & Canadian FWI (Gironde 2016-2025)
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE TABLE silver.copernicus_fwi_jour (
+    date_jour            DATE PRIMARY KEY,
+    num_dep              VARCHAR(2) NOT NULL,
+    latitude             DOUBLE NOT NULL,
+    longitude            DOUBLE NOT NULL,
+    temperature_max_c    DOUBLE NOT NULL,
+    humidite_min_pct     DOUBLE NOT NULL,
+    vent_max_kmh         DOUBLE NOT NULL,
+    pluie_mm             DOUBLE NOT NULL,
+    ffmc                 DOUBLE NOT NULL,
+    dmc                  DOUBLE NOT NULL,
+    dc                   DOUBLE NOT NULL,
+    isi                  DOUBLE NOT NULL,
+    bui                  DOUBLE NOT NULL,
+    fwi                  DOUBLE NOT NULL,
+    classe_danger_effis  INTEGER NOT NULL,
+    libelle_danger_effis VARCHAR NOT NULL
+);

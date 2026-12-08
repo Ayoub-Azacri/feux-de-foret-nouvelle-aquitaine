@@ -12,12 +12,12 @@ Script Purpose:
 =============================================================
 */
 
--- 1. Load BDIFF Incendies (Skip first 2 title lines, semicolon delimited)
+-- 1. Load BDIFF Incendies (Skip 3 metadata header lines on 2016-2025 export, semicolon delimited)
 TRUNCATE bronze.raw_bdiff;
 INSERT INTO bronze.raw_bdiff
 SELECT * FROM read_csv('data/raw/Incendies.csv',
     header=true,
-    skip=2,
+    skip=3,
     delim=';',
     quote='"',
     escape='"',
@@ -51,3 +51,11 @@ TRUNCATE bronze.raw_bdforet;
 INSERT INTO bronze.raw_bdforet
 SELECT ID, CODE_TFV, TFV, TFV_G11, ESSENCE
 FROM ST_Read('data/raw/bd_foret/BDFORET_2-0__SHP_LAMB93_D033_2017-05-10/BDFORET/1_DONNEES_LIVRAISON/BDF_2-0_SHP_LAMB93_D033/FORMATION_VEGETALE.shp');
+
+-- 5. Load Copernicus ERA5 Daily FWI Gironde (2016-2025)
+TRUNCATE bronze.raw_copernicus_fwi;
+INSERT INTO bronze.raw_copernicus_fwi
+SELECT * FROM read_csv('data/raw/copernicus_era5_fwi_33_2016_2025.csv',
+    header=true,
+    delim=',',
+    all_varchar=true);

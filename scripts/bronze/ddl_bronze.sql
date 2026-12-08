@@ -100,3 +100,23 @@ CREATE TABLE IF NOT EXISTS bronze.raw_bdforet (
     TFV_G11 VARCHAR,
     ESSENCE VARCHAR
 );
+
+-- 5. Copernicus ERA5 Daily Reanalysis & Canadian FWI Gironde (Source 5, 2016-2025)
+CREATE TABLE IF NOT EXISTS bronze.raw_copernicus_fwi (
+    date_jour VARCHAR,
+    num_dep VARCHAR,
+    latitude VARCHAR,
+    longitude VARCHAR,
+    temperature_max_c VARCHAR,
+    humidite_min_pct VARCHAR,
+    vent_max_kmh VARCHAR,
+    pluie_mm VARCHAR,
+    ffmc VARCHAR,
+    dmc VARCHAR,
+    dc VARCHAR,
+    isi VARCHAR,
+    bui VARCHAR,
+    fwi VARCHAR,
+    classe_danger_effis VARCHAR,
+    libelle_danger_effis VARCHAR
+);

@@ -36,6 +36,7 @@ def test_silver_tables_exist(db_conn):
         "meteo_stations_clean",
         "vigilance_clean",
         "foret_essences_clean",
+        "copernicus_fwi_jour",
     }
     rows = db_conn.execute(
         "SELECT table_name FROM information_schema.tables WHERE table_schema = 'silver';"
@@ -254,6 +255,9 @@ def test_gold_analytical_views_exist_and_populated(db_conn):
         "v_kpi_communes_ranking",
         "v_kpi_bilan_annuel",
         "v_kpi_dynamique_mensuelle",
+        "v_validation_copernicus_mdf",
+        "v_kpi_vigilance_10y",
+        "v_kpi_semaine_weekend",
     }
     rows = db_conn.execute(
         "SELECT table_name FROM information_schema.views WHERE table_schema = 'gold';"
@@ -293,5 +297,38 @@ def test_gold_analytical_views_exist_and_populated(db_conn):
 
     total_duration_ms = (time.perf_counter() - start_perf) * 1000.0
     assert total_duration_ms < 100.0, f"Querying all 6 views took {total_duration_ms:.2f} ms (expected < 100 ms)"
+
+
+# =============================================================================
+# Copernicus ERA5 FWI, 10-Year BDIFF, and Weekend Gates (Ticket #72)
+# =============================================================================
+
+def test_gate_r5_copernicus_fwi_completeness_and_bounds(db_conn):
+    """Gate R5: Copernicus ERA5 FWI covers all 3,653 days (2016-2025) within physical bounds."""
+    count = db_conn.execute("SELECT COUNT(*) FROM silver.copernicus_fwi_jour;").fetchone()[0]
+    assert count == 3653, f"Expected 3,653 daily Copernicus rows (2016-2025), got {count}"
+
+    anomalies = db_conn.execute(
+        """
+        SELECT COUNT(*)
+        FROM silver.copernicus_fwi_jour
+        WHERE fwi < 0.0
+           OR ffmc < 0.0 OR ffmc > 101.0
+           OR classe_danger_effis NOT IN (1, 2, 3, 4, 5, 6);
+        """
+    ).fetchone()[0]
+    assert anomalies == 0, f"Gate R5 failed: {anomalies} out-of-bounds Copernicus FWI rows."
+
+
+def test_gate_g3_copernicus_validation_and_10y_views(db_conn):
+    """Gate G3: Cross-validation (2024-2025), 10-year vigilance, and weekday/weekend views are valid."""
+    val_count = db_conn.execute("SELECT COUNT(*) FROM gold.v_validation_copernicus_mdf;").fetchone()[0]
+    assert val_count >= 200, f"Expected >= 200 overlap days in v_validation_copernicus_mdf, got {val_count}"
+
+    y10_count = db_conn.execute("SELECT COUNT(*) FROM gold.v_kpi_vigilance_10y;").fetchone()[0]
+    assert y10_count == 10, f"Expected 10 annual summer rows (2016-2025), got {y10_count}"
+
+    wk_count = db_conn.execute("SELECT COUNT(*) FROM gold.v_kpi_semaine_weekend;").fetchone()[0]
+    assert wk_count == 2, f"Expected 2 rows (Semaine / Week-end), got {wk_count}"
 
 
