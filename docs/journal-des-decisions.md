@@ -150,4 +150,21 @@
 * **Ce que la décision coûte (biais et limites) :** un événement météo très localisé ou l'adoption d'un outil similaire par un département témoin en 2027 imposerait d'ajuster le panier témoin avec une nouvelle entrée au journal des décisions.
 * **Statut :** validée.
 
+---
+
+## DEC-013 : Validation croisée Copernicus ERA5 FWI vs Météo des forêts et extension BDIFF 10 ans (`2016-2025`)
+
+* **Date :** 8 décembre 2026
+* **Auteurs :** Ayoub AZACRI, Omar HAKIK, Youssef DEKHAIL, Youssef EL HAJJI
+* **Question rattachée :** Mesure du bruit inter-annuel sur série longue (`kpi/02_fiches_indicateurs.md`, `kpi/05_decisions_et_glossaire.md`, Issue `#72`)
+* **Manque identifié :** 2 étés de Météo des forêts (`2024-2025`) ne permettaient pas d'estimer le bruit inter-annuel ni de calibrer statistiquement les seuils d'alerte (`DEC-009`).
+* **Décision retenue :** `intégrer` l'archive BDIFF 10 ans (`2016-2025`, `27 444` feux de forêt nationaux dont `1 380` en Gironde) et la réanalyse journalière **Copernicus ERA5** avec calcul officiel du **Canadian FWI (Van Wagner 1987)** (`3 653` jours en Gironde, `silver.copernicus_fwi_jour`), après validation croisée sur les `240` jours d'été communs `2024-2025` (`src/analytics/validate_copernicus_vs_mdf.py`). Retenir **Copernicus ERA5 FWI** comme définition officielle de dangerosité pour les séries longues 10 ans (`gold.v_kpi_vigilance_10y`), tout en conservant `gold.v_kpi_vigilance` sur `2024-2025` pour l'audit réglementaire Météo des forêts.
+* **Preuves chiffrées (`2024-2025` et `2016-2025`) :**
+  1. Concordance météo Copernicus ERA5 vs 31 stations Météo-France (`240` jours) : `r = 0,995` (`MAE = 0,51 °C`) sur `Tmax`, `r = 0,966` (`MAE = 3,38 pts`) sur `RHmin`, `r = 0,874` (`MAE = 3,80 km/h`) sur `WindMax`.
+  2. Concordance danger Copernicus FWI vs Météo des forêts : `r = 0,720` (FWI médian `11,22` Vert, `39,53` Jaune, `46,31` Orange). Sur `2024-2025`, `FWI >= 38,0` anticipe `4/4` feux `> 5 ha` (`0 %` ratés) en `34` jours d'alerte (`61,8 %` fausses alertes) contre `55` jours (`76,4 %`) pour MDF Jaune.
+  3. Bruit 10 étés (`2016-2025`, `N = 1 003` feux d'été, `39` feux `> 5 ha`) : `100,3 ± 55,0` feux/été, `3,9 ± 5,0` feux `> 5 ha`/été, surface médiane `94,8 ha`, fausses alertes FWI High+ `79,4 % ± 8,2 pts`. Seuil calibré `FWI >= 30,0` : `12,8 %` (`5/39`) feux `> 5 ha` ratés.
+* **Ce que la décision coûte (biais et limites) :** le FWI est calculé sur le centroïde forestier de la Gironde (`44.74, -0.68`) à partir des variables journalières ERA5 (`Tmax`, `RHmin`, `WindMax`, `Rain`) plutôt qu'à partir d'une grille NetCDF multi-points ; l'accord `r = 0,995` sur `Tmax` et `r = 0,720` sur MDF confirme néanmoins sa solidité opérationnelle.
+* **Statut :** validée.
+
+
 
