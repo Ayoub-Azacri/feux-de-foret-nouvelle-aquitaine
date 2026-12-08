@@ -24,6 +24,7 @@ from dataviz.tabs.tab_alerting import render_tab_alerting
 from dataviz.tabs.tab_massifs import render_tab_massifs
 from dataviz.tabs.tab_horaires import render_tab_horaires
 from dataviz.tabs.tab_bilan import render_tab_bilan
+from dataviz.tabs.tab_roi import render_tab_roi
 
 # -----------------------------------------------------------------------------
 # Page Configuration
@@ -82,6 +83,10 @@ st.markdown(
         font-size: 0.98rem !important;
         line-height: 1.5 !important;
     }
+    div[data-testid="stVegaLiteChart"] {
+        padding-top: 14px !important;
+        overflow: visible !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -97,6 +102,9 @@ df_horaires = views["horaires"]
 df_ranking = views["ranking"]
 df_bilan = views["bilan"]
 df_mensuel = views.get("mensuel")
+df_val_copernicus = views.get("validation_copernicus")
+df_vigi_10y = views.get("vigilance_10y")
+df_semaine_weekend = views.get("semaine_weekend")
 
 # -----------------------------------------------------------------------------
 # Sidebar: Operational Filters & Governance Context
@@ -120,7 +128,7 @@ st.sidebar.markdown("""
 * **Décideur :** Directeur départemental du SDIS 33
 * **Entrepôt :** DuckDB OLAP (Schéma en étoile)
 * **Temps de réponse :** < 10 ms (vues Gold)
-* **Sources officielles :** BDIFF, Météo-France, IGN BD Forêt V2
+* **Sources officielles :** BDIFF (2016-2025), Copernicus ERA5 FWI, Météo-France, IGN BD Forêt V2
 * **Certification :** RNCP 36209 Niveau 7
 """)
 
@@ -145,21 +153,25 @@ st.markdown("""
 et réaligner les vacations de garde sur le pic thermique (14h-18h UTC) pour éviter la sur-mobilisation inutile.
 """)
 
-tab_alerting, tab_massifs, tab_horaires, tab_bilan = st.tabs([
+tab_alerting, tab_massifs, tab_horaires, tab_bilan, tab_roi = st.tabs([
     "Alerte et vigilance (KPI 1)",
     "Vulnérabilité spatiale (KPI 2)",
-    "Pic thermique et astreintes (KPI 3)",
-    "Trajectoire pluriannuelle (KPI 4)",
+    "Pic horaire et semaine (KPI 3)",
+    "Trajectoire 10 ans (KPI 4)",
+    "ROI et décision 2027",
 ])
 
 with tab_alerting:
-    render_tab_alerting(df_vigi)
+    render_tab_alerting(df_vigi, df_val_copernicus, df_vigi_10y)
 
 with tab_massifs:
     render_tab_massifs(filtered_massifs, filtered_ranking)
 
 with tab_horaires:
-    render_tab_horaires(df_horaires)
+    render_tab_horaires(df_horaires, df_semaine_weekend)
 
 with tab_bilan:
-    render_tab_bilan(df_bilan, df_mensuel)
+    render_tab_bilan(df_bilan, df_mensuel, df_vigi_10y)
+
+with tab_roi:
+    render_tab_roi()

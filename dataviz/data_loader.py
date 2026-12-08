@@ -37,6 +37,15 @@ def load_gold_views(db_file: Path = DEFAULT_DB_PATH) -> dict[str, pd.DataFrame]:
             "ranking": con.execute("SELECT * FROM gold.v_kpi_communes_ranking;").df(),
             "bilan": con.execute("SELECT * FROM gold.v_kpi_bilan_annuel;").df(),
             "mensuel": con.execute("SELECT * FROM gold.v_kpi_dynamique_mensuelle;").df(),
+            "validation_copernicus": con.execute(
+                "SELECT * FROM gold.v_validation_copernicus_mdf;"
+            ).df(),
+            "vigilance_10y": con.execute(
+                "SELECT * FROM gold.v_kpi_vigilance_10y;"
+            ).df(),
+            "semaine_weekend": con.execute(
+                "SELECT * FROM gold.v_kpi_semaine_weekend;"
+            ).df(),
         }
     finally:
         con.close()

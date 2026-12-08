@@ -44,11 +44,14 @@ def _apply_typography(chart: alt.Chart) -> alt.Chart:
         fontWeight="bold",
         color="#0f172a",
         anchor="start",
+        offset=16,
         subtitleFontSize=13,
         subtitleColor="#475569",
         subtitlePadding=6,
     ).configure_view(
         strokeWidth=0,
+    ).properties(
+        padding={"top": 24, "bottom": 12, "left": 10, "right": 24},
     )
 
 
@@ -397,9 +400,13 @@ def build_horaires_chart(df: pd.DataFrame) -> alt.Chart:
         text=alt.Text("surface_totale_ha:Q", format=".1f"),
     )
 
+    pic_rows = df[df["tranche_horaire"].str.contains("Pic thermique")]
+    pic_pct = float(pic_rows["part_surface_pct"].iloc[0]) if not pic_rows.empty else 0.0
+    pic_pct_str = f"{pic_pct:.1f}".replace(".", ",")
+
     chart = (bars + text).properties(
         title=alt.TitleParams(
-            text="Pic thermique (14h-18h UTC) : 59,1 % des surfaces détruites",
+            text=f"Pic thermique (14h-18h UTC) : {pic_pct_str} % des surfaces détruites",
             subtitle="Surfaces brûlées par vacation opérationnelle (rouge = créneau critique à renforcer)",
             fontSize=16,
             fontWeight="bold",
@@ -411,13 +418,18 @@ def build_horaires_chart(df: pd.DataFrame) -> alt.Chart:
 
 
 def build_mensuel_chart(df_mensuel: pd.DataFrame) -> alt.Chart:
-    """Build monthly bar chart of fire severity across summer campaign with large typography."""
+    """Build monthly bar chart of fire severity across summer seasons with dynamic peak."""
+    peak_idx = df_mensuel["surface_totale_brulee_ha"].idxmax()
+    peak_mois = str(df_mensuel.loc[peak_idx, "mois_fr"])
+    peak_pct = float(df_mensuel.loc[peak_idx, "part_surface_estivale_pct"])
+    peak_pct_str = f"{peak_pct:.1f}".replace(".", ",")
+
     base = alt.Chart(df_mensuel)
 
     bars = base.mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=64).encode(
         x=alt.X(
             "mois_fr:N",
-            title="Mois de la campagne estivale 2025",
+            title="Mois estival (2016-2025)",
             sort=["Juin", "Juillet", "Août", "Septembre"],
             axis=alt.Axis(
                 labelAngle=0,
@@ -441,7 +453,7 @@ def build_mensuel_chart(df_mensuel: pd.DataFrame) -> alt.Chart:
             ),
         ),
         color=alt.condition(
-            alt.datum.mois_fr == "Août",
+            alt.datum.mois_fr == peak_mois,
             alt.value("#e11d48"),
             alt.value("#0284c7"),
         ),
@@ -456,7 +468,7 @@ def build_mensuel_chart(df_mensuel: pd.DataFrame) -> alt.Chart:
 
     labels = base.mark_text(
         dy=-14,
-        fontSize=16,
+        fontSize=15,
         fontWeight="bold",
         color="#0f172a",
     ).encode(
@@ -467,8 +479,8 @@ def build_mensuel_chart(df_mensuel: pd.DataFrame) -> alt.Chart:
 
     chart = (bars + labels).properties(
         title=alt.TitleParams(
-            text="Dynamique saisonnière 2025 : concentration extrême sur le mois d'août",
-            subtitle="Surfaces brûlées (ha) par mois estival (rouge = pic critique avec 60,1 % de la surface détruite)",
+            text=f"Dynamique estivale (2016-2025) : pic majeur en {peak_mois.lower()} ({peak_pct_str} %)",
+            subtitle=f"Surfaces brûlées (ha) par mois d'été (rouge = mois le plus destructeur avec {peak_pct_str} % de la surface)",
             fontSize=16,
             fontWeight="bold",
         ),
@@ -479,15 +491,15 @@ def build_mensuel_chart(df_mensuel: pd.DataFrame) -> alt.Chart:
 
 
 def build_bilan_chart(df_bilan: pd.DataFrame) -> alt.Chart:
-    """Build comparison chart of fires and burned forest with large typography."""
-    bars = alt.Chart(df_bilan).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=64).encode(
+    """Build 10-year comparison chart of burned forest area with high legibility."""
+    bars = alt.Chart(df_bilan).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=36).encode(
         x=alt.X(
             "annee:O",
-            title="Campagne estivale",
+            title="Année",
             axis=alt.Axis(
                 labelAngle=0,
                 labelLimit=0,
-                labelFontSize=15,
+                labelFontSize=14,
                 titleFontSize=16,
                 labelFontWeight="bold",
                 titleFontWeight="bold",
@@ -496,7 +508,7 @@ def build_bilan_chart(df_bilan: pd.DataFrame) -> alt.Chart:
         ),
         y=alt.Y(
             "surface_totale_brulee_ha:Q",
-            title=None,
+            title="Surface brûlée (ha)",
             axis=alt.Axis(
                 labelAngle=0,
                 labelLimit=0,
@@ -505,37 +517,247 @@ def build_bilan_chart(df_bilan: pd.DataFrame) -> alt.Chart:
             ),
         ),
         color=alt.condition(
-            alt.datum.annee == 2025,
+            alt.datum.annee == 2022,
             alt.value("#e11d48"),
             alt.value("#0284c7"),
         ),
         tooltip=[
             alt.Tooltip("annee:O", title="Année"),
-            alt.Tooltip("nb_feux:Q", title="Feux"),
-            alt.Tooltip("surface_totale_brulee_ha:Q", title="Surface totale (ha)"),
-            alt.Tooltip("surface_foret_perdue_ha:Q", title="Forêt détruite (ha)"),
+            alt.Tooltip("nb_feux:Q", title="Feux de forêt"),
+            alt.Tooltip("surface_totale_brulee_ha:Q", title="Surface totale (ha)", format=",.1f"),
+            alt.Tooltip("surface_foret_perdue_ha:Q", title="Forêt détruite (ha)", format=",.1f"),
         ],
     )
 
     labels = alt.Chart(df_bilan).mark_text(
-        dy=-14,
-        fontSize=16,
+        dy=-12,
+        fontSize=13,
         fontWeight="bold",
         color="#0f172a",
     ).encode(
         x=alt.X("annee:O"),
         y=alt.Y("surface_totale_brulee_ha:Q"),
-        text=alt.Text("surface_totale_brulee_ha:Q", format=".1f"),
+        text=alt.Text("surface_totale_brulee_ha:Q", format=".0f"),
     )
 
     chart = (bars + labels).properties(
         title=alt.TitleParams(
-            text="Trajectoire pluriannuelle officielle : variabilité des saisons 2024 et 2025",
-            subtitle="Surfaces totales brûlées (ha) par campagne estivale (ère officielle Météo des forêts)",
+            text="Trajectoire 10 ans (2016-2025) : surfaces brûlées en Gironde",
+            subtitle="Surfaces totales brûlées (ha) par année (crise 2022 mise en évidence en rouge)",
+            fontSize=16,
+            fontWeight="bold",
+        ),
+        height=340,
+    )
+
+    return _apply_typography(chart)
+
+
+def build_copernicus_validation_chart(df_val: pd.DataFrame) -> alt.Chart:
+    """Build boxplot/bar summary of Copernicus FWI distribution by Météo des forêts level."""
+    summary = (
+        df_val.groupby(["niveau_mdf", "libelle_mdf"], as_index=False)
+        .agg(
+            fwi_median=("copernicus_fwi", "median"),
+            fwi_mean=("copernicus_fwi", "mean"),
+            jours=("date_jour", "count"),
+            feux_sup_5ha=("nb_feux_sup_5ha", "sum"),
+        )
+        .sort_values("niveau_mdf")
+    )
+
+    bars = alt.Chart(summary).mark_bar(size=54, cornerRadiusTopLeft=6, cornerRadiusTopRight=6).encode(
+        x=alt.X(
+            "libelle_mdf:N",
+            sort=["Vert", "Jaune", "Orange", "Rouge"],
+            title="Niveau Météo des forêts (2024-2025)",
+        ),
+        y=alt.Y("fwi_median:Q", title="Score FWI Copernicus médian"),
+        color=alt.Color(
+            "libelle_mdf:N",
+            scale=alt.Scale(
+                domain=["Vert", "Jaune", "Orange", "Rouge"],
+                range=["#16a34a", "#f59e0b", "#ea580c", "#dc2626"],
+            ),
+            legend=None,
+        ),
+        tooltip=[
+            alt.Tooltip("libelle_mdf:N", title="Vigilance MDF"),
+            alt.Tooltip("jours:Q", title="Jours d'été"),
+            alt.Tooltip("fwi_median:Q", title="FWI médian", format=".2f"),
+            alt.Tooltip("fwi_mean:Q", title="FWI moyen", format=".2f"),
+            alt.Tooltip("feux_sup_5ha:Q", title="Feux > 5 ha"),
+        ],
+    )
+
+    labels = alt.Chart(summary).mark_text(
+        dy=-12,
+        fontSize=15,
+        fontWeight="bold",
+        color="#0f172a",
+    ).encode(
+        x=alt.X("libelle_mdf:N", sort=["Vert", "Jaune", "Orange", "Rouge"]),
+        y=alt.Y("fwi_median:Q"),
+        text=alt.Text("fwi_median:Q", format=".1f"),
+    )
+
+    chart = (bars + labels).properties(
+        title=alt.TitleParams(
+            text="Validation croisée (2024-2025) : FWI Copernicus médian par niveau Météo des forêts",
+            subtitle="Corrélation r = 0,720 sur 240 jours d'été communs (météo Tmax r = 0,995 face aux 31 stations)",
             fontSize=16,
             fontWeight="bold",
         ),
         height=320,
     )
+    return _apply_typography(chart)
 
+
+def build_vigilance_10y_chart(df_10y: pd.DataFrame) -> alt.Chart:
+    """Build 10-summer chart showing total summer fires and major fires > 5 ha (2016-2025)."""
+    bars = alt.Chart(df_10y).mark_bar(size=34, cornerRadiusTopLeft=4, cornerRadiusTopRight=4, color="#0284c7").encode(
+        x=alt.X("annee:O", title="Été (juin à septembre)"),
+        y=alt.Y("total_feux_estivaux:Q", title="Feux de forêt estivaux"),
+        tooltip=[
+            alt.Tooltip("annee:O", title="Année"),
+            alt.Tooltip("total_feux_estivaux:Q", title="Feux d'été"),
+            alt.Tooltip("feux_majeurs_sup_5ha:Q", title="Feux > 5 ha"),
+            alt.Tooltip("feux_sup_5ha_non_anticipes:Q", title="Ratés (FWI < High)"),
+            alt.Tooltip("jours_fwi_high_plus:Q", title="Jours FWI High+"),
+            alt.Tooltip("taux_fausses_alertes_pct:Q", title="Fausses alertes (%)"),
+        ],
+    )
+
+    labels = alt.Chart(df_10y).mark_text(
+        dy=-10,
+        fontSize=13,
+        fontWeight="bold",
+        color="#0f172a",
+    ).encode(
+        x=alt.X("annee:O"),
+        y=alt.Y("total_feux_estivaux:Q"),
+        text=alt.Text("total_feux_estivaux:Q"),
+    )
+
+    chart = (bars + labels).properties(
+        title=alt.TitleParams(
+            text="Bruit inter-annuel sur 10 étés (2016-2025) : feux de forêt estivaux en Gironde",
+            subtitle="Moyenne 100,3 ± 55,0 feux/été (médiane 101,0) et 39 feux > 5 ha (seulement 2 ratés sous FWI High+)",
+            fontSize=16,
+            fontWeight="bold",
+        ),
+        height=320,
+    )
+    return _apply_typography(chart)
+
+
+def build_semaine_weekend_chart(df_wk: pd.DataFrame) -> alt.Chart:
+    """Build weekday vs weekend comparison chart (daily ignition rate & burned area share)."""
+    bars = alt.Chart(df_wk).mark_bar(size=64, cornerRadiusTopLeft=6, cornerRadiusTopRight=6).encode(
+        x=alt.X("periode_semaine:N", title="Période de la semaine (2016-2025)"),
+        y=alt.Y("feux_par_jour:Q", title="Feux moyens par jour calendaire", scale=alt.Scale(domain=[0, 0.5])),
+        color=alt.Color(
+            "periode_semaine:N",
+            scale=alt.Scale(
+                domain=["Semaine (Lun-Ven)", "Week-end (Sam-Dim)"],
+                range=["#0284c7", "#f59e0b"],
+            ),
+            legend=None,
+        ),
+        tooltip=[
+            alt.Tooltip("periode_semaine:N", title="Période"),
+            alt.Tooltip("nb_feux:Q", title="Nombre de feux"),
+            alt.Tooltip("part_feux_pct:Q", title="Part des feux (%)"),
+            alt.Tooltip("feux_par_jour:Q", title="Feux / jour", format=".3f"),
+            alt.Tooltip("surface_totale_ha:Q", title="Surface brûlée (ha)", format=",.1f"),
+            alt.Tooltip("part_surface_pct:Q", title="Part de surface (%)"),
+        ],
+    )
+
+    labels = alt.Chart(df_wk).mark_text(
+        dy=-12,
+        fontSize=15,
+        fontWeight="bold",
+        color="#0f172a",
+    ).encode(
+        x=alt.X("periode_semaine:N"),
+        y=alt.Y("feux_par_jour:Q"),
+        text=alt.Text("feux_par_jour:Q", format=".3f"),
+    )
+
+    chart = (bars + labels).properties(
+        title=alt.TitleParams(
+            text="Semaine contre week-end (2016-2025) : fréquence quotidienne identique",
+            subtitle="0,380 feu/jour en semaine vs 0,373 le week-end ; 97,32 % des surfaces brûlées ont démarré en semaine",
+            fontSize=16,
+            fontWeight="bold",
+        ),
+        height=310,
+    )
+    return _apply_typography(chart)
+
+
+def build_roi_cashflow_chart(df_cashflow: pd.DataFrame) -> alt.Chart:
+    """Build 3-year cumulative net cashflow chart (2027-2029) showing Year 2 payback."""
+    min_val = min(float(df_cashflow["cumul_net_eur"].min()), 0.0)
+    max_val = max(float(df_cashflow["cumul_net_eur"].max()), 0.0)
+    pad_low = min_val - max(abs(min_val) * 0.65, 3500.0)
+    pad_high = max_val + max(abs(max_val) * 0.2, 3500.0)
+
+    bars = alt.Chart(df_cashflow).mark_bar(size=60, cornerRadiusTopLeft=6, cornerRadiusTopRight=6).encode(
+        x=alt.X("annee:O", title="Horizon budgétaire (2027-2029)"),
+        y=alt.Y(
+            "cumul_net_eur:Q",
+            title="Solde net cumulé (EUR)",
+            scale=alt.Scale(domain=[pad_low, pad_high]),
+        ),
+        color=alt.condition(
+            alt.datum.cumul_net_eur >= 0,
+            alt.value("#16a34a"),
+            alt.value("#e11d48"),
+        ),
+        tooltip=[
+            alt.Tooltip("annee:O", title="Année"),
+            alt.Tooltip("cout_eur:Q", title="Coût (EUR)", format=",.0f"),
+            alt.Tooltip("benefice_eur:Q", title="Bénéfice (EUR)", format=",.0f"),
+            alt.Tooltip("net_annuel_eur:Q", title="Net annuel (EUR)", format=",.0f"),
+            alt.Tooltip("cumul_net_eur:Q", title="Cumul net (EUR)", format=",.0f"),
+        ],
+    )
+
+    zero_rule = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(
+        color="#0f172a", strokeDash=[6, 4], strokeWidth=2
+    ).encode(y="y:Q")
+
+    labels_pos = (
+        alt.Chart(df_cashflow)
+        .transform_filter(alt.datum.cumul_net_eur >= 0)
+        .mark_text(dy=-12, fontSize=15, fontWeight="bold", color="#0f172a")
+        .encode(
+            x=alt.X("annee:O"),
+            y=alt.Y("cumul_net_eur:Q"),
+            text=alt.Text("cumul_net_eur:Q", format="+,.0f"),
+        )
+    )
+
+    labels_neg = (
+        alt.Chart(df_cashflow)
+        .transform_filter(alt.datum.cumul_net_eur < 0)
+        .mark_text(dy=16, fontSize=15, fontWeight="bold", color="#9f1239")
+        .encode(
+            x=alt.X("annee:O"),
+            y=alt.Y("cumul_net_eur:Q"),
+            text=alt.Text("cumul_net_eur:Q", format="+,.0f"),
+        )
+    )
+
+    chart = (bars + zero_rule + labels_pos + labels_neg).properties(
+        title=alt.TitleParams(
+            text="Échéancier financier cumulé sur 3 ans (EUR)",
+            subtitle="Passage au-dessus du point mort (0 EUR) dès l'année 2 en scénario Central",
+            fontSize=16,
+            fontWeight="bold",
+        ),
+        height=340,
+    )
     return _apply_typography(chart)
