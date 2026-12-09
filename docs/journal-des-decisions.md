@@ -190,5 +190,17 @@
 * **Ce que la décision coûte (biais et limites) :** le FWI est calculé sur le centroïde forestier de la Gironde (`44.74, -0.68`) à partir des variables journalières ERA5 (`Tmax`, `RHmin`, `WindMax`, `Rain`) plutôt qu'à partir d'une grille NetCDF multi-points ; l'accord `r = 0,995` sur `Tmax` et `r = 0,720` sur MDF confirme néanmoins sa solidité opérationnelle.
 * **Statut :** validée.
 
+---
+
+## DEC-014 : Table de jointure géographique officielle (`geo.api.gouv.fr`, `code_insee <-> lat/lon`) et rattachement au plus proche voisin
+
+* **Date :** 9 décembre 2026
+* **Auteurs :** Ayoub AZACRI, Omar HAKIK, Youssef DEKHAIL, Youssef EL HAJJI
+* **Question rattachée :** Jointure spatiale entre BDIFF (`code_insee`) et sources géolocalisées (`Copernicus ERA5`, `31` stations Météo-France, Issue `#79`)
+* **Manque identifié :** la BDIFF fournit `code_insee` sans coordonnées GPS, tandis que Copernicus et les stations météo fournissent `latitude / longitude` sans `code_insee`. Les feux sans station communale retombaient auparavant sur Bordeaux-Mérignac (`33281001`).
+* **Décision retenue :** `intégrer` la table de pont officielle `geo.api.gouv.fr` (`534` communes de Gironde, `bronze.raw_communes_geo` -> `silver.communes_geo_clean`), enrichir `gold.dim_communes` avec `latitude`, `longitude` et `distance_copernicus_km`, rattacher chaque feu dans `gold.fait_feux` à sa **station Météo-France géographiquement la plus proche** (`30` stations distinctes reliées au lieu d'un repli unique), et afficher la carte GPS des communes sinistrées dans l'Onglet 2 de Streamlit (`dataviz/tabs/tab_massifs.py`).
+* **Ce que la décision coûte (biais et limites) :** utilisation du centroïde officiel de chaque commune plutôt que de son polygone complet, ce qui reste largement suffisant pour le rattachement météo et la maille ERA5 (~25 km).
+* **Statut :** validée.
+
 
 
