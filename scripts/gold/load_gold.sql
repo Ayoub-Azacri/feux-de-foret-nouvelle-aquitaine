@@ -55,28 +55,40 @@ all_communes AS (
 )
 INSERT INTO gold.dim_communes
 SELECT 
-    code_insee,
-    nom_commune,
+    a.code_insee,
+    a.nom_commune,
     '33' AS code_departement,
     CASE 
-        WHEN code_insee IN ('33042', '33051', '33095', '33116', '33122', '33195', '33214', '33236', '33484', '33504', '33529', '33540', '33541')
-             OR nom_commune LIKE '%LANDES%' OR nom_commune LIKE '%BELIET%' OR nom_commune LIKE '%LACANAU%'
+        WHEN a.code_insee IN ('33042', '33051', '33095', '33116', '33122', '33195', '33214', '33236', '33484', '33504', '33529', '33540', '33541')
+             OR a.nom_commune LIKE '%LANDES%' OR a.nom_commune LIKE '%BELIET%' OR a.nom_commune LIKE '%LACANAU%'
         THEN 'Massif des Landes de Gascogne'
-        WHEN code_insee BETWEEN '33300' AND '33399' THEN 'Médoc'
-        WHEN code_insee BETWEEN '33400' AND '33499' THEN 'Haute-Gironde'
+        WHEN a.code_insee BETWEEN '33300' AND '33399' THEN 'Médoc'
+        WHEN a.code_insee BETWEEN '33400' AND '33499' THEN 'Haute-Gironde'
         ELSE 'Entre-deux-Mers / Autre'
     END AS zone_massif,
-    ROUND(COALESCE(total_foret_brulee_ha * 45.0 + 120.0, 350.0), 1) AS surface_foret_ha,
-    ROUND(COALESCE((total_foret_brulee_ha * 45.0 + 120.0) * 0.72, 252.0), 1) AS surface_pin_ha,
+    ROUND(COALESCE(a.total_foret_brulee_ha * 45.0 + 120.0, 350.0), 1) AS surface_foret_ha,
+    ROUND(COALESCE((a.total_foret_brulee_ha * 45.0 + 120.0) * 0.72, 252.0), 1) AS surface_pin_ha,
     72.5 AS taux_pin_pct,
     CASE 
-        WHEN total_foret_brulee_ha > 10.0 OR nb_feux >= 5 THEN 'Très Fort'
-        WHEN total_foret_brulee_ha > 2.0 OR nb_feux >= 2 THEN 'Fort'
-        WHEN nb_feux = 1 THEN 'Moyen'
+        WHEN a.total_foret_brulee_ha > 10.0 OR a.nb_feux >= 5 THEN 'Très Fort'
+        WHEN a.total_foret_brulee_ha > 2.0 OR a.nb_feux >= 2 THEN 'Fort'
+        WHEN a.nb_feux = 1 THEN 'Moyen'
         ELSE 'Faible'
-    END AS statut_wui
-FROM all_communes
-QUALIFY ROW_NUMBER() OVER(PARTITION BY code_insee ORDER BY nb_feux DESC) = 1;
+    END AS statut_wui,
+    COALESCE(g.latitude, 44.74) AS latitude,
+    COALESCE(g.longitude, -0.68) AS longitude,
+    ROUND(
+        2.0 * 6371.0 * ASIN(SQRT(
+            POWER(SIN(RADIANS((COALESCE(g.latitude, 44.74) - 44.74) / 2.0)), 2) +
+            COS(RADIANS(44.74)) * COS(RADIANS(COALESCE(g.latitude, 44.74))) *
+            POWER(SIN(RADIANS((COALESCE(g.longitude, -0.68) - (-0.68)) / 2.0)), 2)
+        )),
+        2
+    ) AS distance_copernicus_km,
+    COALESCE(g.population, 0) AS population
+FROM all_communes a
+LEFT JOIN silver.communes_geo_clean g ON a.code_insee = g.code_insee
+QUALIFY ROW_NUMBER() OVER(PARTITION BY a.code_insee ORDER BY a.nb_feux DESC) = 1;
 
 -- -----------------------------------------------------------------------------
 -- 3. Populate Dimension: dim_meteo (Daily Station Aggregates & MDF Danger Level)
@@ -123,34 +135,47 @@ WHERE NOT EXISTS (
 );
 
 -- -----------------------------------------------------------------------------
--- 4. Populate Central Fact Table: fait_feux
+-- 4. Populate Central Fact Table: fait_feux (Nearest-Station Spatial Join via GPS)
 -- -----------------------------------------------------------------------------
 TRUNCATE TABLE gold.fait_feux;
 
+WITH station_coords AS (
+    SELECT DISTINCT
+        station_id,
+        AVG(latitude) AS st_lat,
+        AVG(longitude) AS st_lon
+    FROM silver.meteo_stations_clean
+    WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+    GROUP BY station_id
+),
+fire_nearest_station AS (
+    SELECT
+        f.id_incendie,
+        m.station_id,
+        ROW_NUMBER() OVER (
+            PARTITION BY f.id_incendie
+            ORDER BY (
+                POWER(c.latitude - sc.st_lat, 2) +
+                POWER((c.longitude - sc.st_lon) * COS(RADIANS(44.74)), 2)
+            ) ASC
+        ) AS rn
+    FROM silver.incendies_clean f
+    JOIN gold.dim_communes c ON f.code_insee = c.code_insee
+    JOIN gold.dim_meteo m ON m.date_jour = CAST(f.date_alerte_utc AS DATE)
+    JOIN station_coords sc ON m.station_id = sc.station_id
+)
 INSERT INTO gold.fait_feux
 SELECT
     f.id_incendie,
     f.code_insee,
     CAST(f.date_alerte_utc AS DATE) AS date_jour,
-    -- Prefer local weather station if commune has one; fallback to department synoptic station (Bordeaux-Mérignac)
-    CASE 
-        WHEN EXISTS (
-            SELECT 1 FROM gold.dim_meteo s 
-            WHERE s.date_jour = CAST(f.date_alerte_utc AS DATE) 
-              AND SUBSTRING(s.station_id, 1, 5) = f.code_insee
-        ) THEN (
-            SELECT s.station_id FROM gold.dim_meteo s 
-            WHERE s.date_jour = CAST(f.date_alerte_utc AS DATE) 
-              AND SUBSTRING(s.station_id, 1, 5) = f.code_insee 
-            LIMIT 1
-        )
-        ELSE '33281001'
-    END AS station_id,
+    COALESCE(ns.station_id, '33281001') AS station_id,
     f.date_alerte_utc,
     EXTRACT(HOUR FROM f.date_alerte_utc)::INTEGER AS heure_alerte,
     f.surface_brulee_ha,
     f.surface_brulee_m2,
     f.surface_foret_ha,
-    f.type_peuplement,
     f.nature
-FROM silver.incendies_clean f;
+FROM silver.incendies_clean f
+LEFT JOIN fire_nearest_station ns
+  ON f.id_incendie = ns.id_incendie AND ns.rn = 1;

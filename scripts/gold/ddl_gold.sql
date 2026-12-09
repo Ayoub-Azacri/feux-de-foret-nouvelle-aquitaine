@@ -33,7 +33,11 @@ CREATE OR REPLACE TABLE gold.dim_communes (
     surface_foret_ha     DOUBLE NOT NULL DEFAULT 0.0,
     surface_pin_ha       DOUBLE NOT NULL DEFAULT 0.0,
     taux_pin_pct         DOUBLE NOT NULL DEFAULT 0.0,
-    statut_wui           VARCHAR NOT NULL
+    statut_wui           VARCHAR NOT NULL,
+    latitude             DOUBLE NOT NULL DEFAULT 44.74,
+    longitude            DOUBLE NOT NULL DEFAULT -0.68,
+    distance_copernicus_km DOUBLE NOT NULL DEFAULT 0.0,
+    population           INTEGER NOT NULL DEFAULT 0
 );
 
 -- -----------------------------------------------------------------------------
@@ -67,6 +71,5 @@ CREATE OR REPLACE TABLE gold.fait_feux (
     surface_brulee_ha    DOUBLE NOT NULL,
     surface_brulee_m2    DOUBLE NOT NULL,
     surface_foret_ha     DOUBLE NOT NULL,
-    type_peuplement      VARCHAR,
     nature               VARCHAR
 );
