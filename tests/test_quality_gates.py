@@ -37,6 +37,7 @@ def test_silver_tables_exist(db_conn):
         "vigilance_clean",
         "foret_essences_clean",
         "copernicus_fwi_jour",
+        "communes_geo_clean",
     }
     rows = db_conn.execute(
         "SELECT table_name FROM information_schema.tables WHERE table_schema = 'silver';"
@@ -330,5 +331,26 @@ def test_gate_g3_copernicus_validation_and_10y_views(db_conn):
 
     wk_count = db_conn.execute("SELECT COUNT(*) FROM gold.v_kpi_semaine_weekend;").fetchone()[0]
     assert wk_count == 2, f"Expected 2 rows (Semaine / Week-end), got {wk_count}"
+
+
+def test_gate_r6_spatial_bridge_geo_communes(db_conn):
+    """Gate R6: Official Gironde spatial bridge (geo.api.gouv.fr) covers 534 communes with valid GPS."""
+    geo_count = db_conn.execute("SELECT COUNT(*) FROM silver.communes_geo_clean;").fetchone()[0]
+    assert geo_count >= 530, f"Expected >= 530 Gironde communes in communes_geo_clean, got {geo_count}"
+
+    out_of_box = db_conn.execute(
+        """
+        SELECT COUNT(*)
+        FROM silver.communes_geo_clean
+        WHERE latitude < 44.1 OR latitude > 45.7
+           OR longitude < -1.4 OR longitude > 0.4;
+        """
+    ).fetchone()[0]
+    assert out_of_box == 0, f"Gate R6 failed: {out_of_box} communes outside Gironde GPS bounding box."
+
+    null_dim = db_conn.execute(
+        "SELECT COUNT(*) FROM gold.dim_communes WHERE latitude IS NULL OR longitude IS NULL;"
+    ).fetchone()[0]
+    assert null_dim == 0, f"Gate R6 failed: {null_dim} communes in gold.dim_communes missing GPS."
 
 

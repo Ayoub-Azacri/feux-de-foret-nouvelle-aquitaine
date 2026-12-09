@@ -59,3 +59,11 @@ SELECT * FROM read_csv('data/raw/copernicus_era5_fwi_33_2016_2025.csv',
     header=true,
     delim=',',
     all_varchar=true);
+
+-- 6. Load Official Gironde Commune GPS Centroids (geo.api.gouv.fr)
+TRUNCATE bronze.raw_communes_geo;
+INSERT INTO bronze.raw_communes_geo
+SELECT * FROM read_csv('data/raw/communes_gironde_33_geo.csv',
+    header=true,
+    delim=',',
+    all_varchar=true);

@@ -137,3 +137,22 @@ FROM bronze.raw_copernicus_fwi
 WHERE TRY_CAST(TRIM(date_jour) AS DATE) IS NOT NULL
   AND TRY_CAST(fwi AS DOUBLE) IS NOT NULL
 QUALIFY ROW_NUMBER() OVER (PARTITION BY CAST(TRIM(date_jour) AS DATE) ORDER BY date_jour) = 1;
+
+-- -----------------------------------------------------------------------------
+-- 6. Load silver.communes_geo_clean (geo.api.gouv.fr, 534 Gironde communes)
+-- -----------------------------------------------------------------------------
+TRUNCATE TABLE silver.communes_geo_clean;
+
+INSERT INTO silver.communes_geo_clean
+SELECT
+    LPAD(TRIM(code_insee), 5, '0') AS code_insee,
+    UPPER(TRIM(nom_commune)) AS nom_commune,
+    TRIM(num_dep) AS num_dep,
+    CAST(latitude AS DOUBLE) AS latitude,
+    CAST(longitude AS DOUBLE) AS longitude,
+    COALESCE(TRY_CAST(surface_commune_ha AS DOUBLE), 0.0) AS surface_commune_ha,
+    COALESCE(TRY_CAST(population AS INTEGER), 0) AS population
+FROM bronze.raw_communes_geo
+WHERE TRY_CAST(latitude AS DOUBLE) IS NOT NULL
+  AND TRY_CAST(longitude AS DOUBLE) IS NOT NULL
+QUALIFY ROW_NUMBER() OVER (PARTITION BY LPAD(TRIM(code_insee), 5, '0') ORDER BY code_insee) = 1;
