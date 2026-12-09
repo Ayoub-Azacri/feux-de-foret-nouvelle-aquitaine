@@ -120,3 +120,14 @@ CREATE TABLE IF NOT EXISTS bronze.raw_copernicus_fwi (
     classe_danger_effis VARCHAR,
     libelle_danger_effis VARCHAR
 );
+
+-- 6. Official Gironde Commune GPS Centroids (geo.api.gouv.fr, Spatial Bridge)
+CREATE TABLE IF NOT EXISTS bronze.raw_communes_geo (
+    code_insee VARCHAR,
+    nom_commune VARCHAR,
+    num_dep VARCHAR,
+    latitude VARCHAR,
+    longitude VARCHAR,
+    surface_commune_ha VARCHAR,
+    population VARCHAR
+);

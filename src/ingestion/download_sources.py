@@ -40,6 +40,10 @@ COPERNICUS_ERA5_END = "2025-12-31"
 # Gironde forest centroid (Cestas / Landes de Gascogne, Department 33)
 GIRONDE_LAT = 44.74
 GIRONDE_LON = -0.68
+GEO_COMMUNES_URL = (
+    "https://geo.api.gouv.fr/departements/33/communes"
+    "?fields=code,nom,centre,surface,population&format=json"
+)
 
 DATA_SOURCES = {
     "bdiff": [
@@ -339,6 +343,61 @@ def ingest_copernicus_era5_fwi(raw_dir: Path, force: bool = False) -> bool:
         return False
 
 
+def ingest_geo_communes(raw_dir: Path, force: bool = False) -> bool:
+    """Fetch official Gironde (33) commune GPS centroids from geo.api.gouv.fr."""
+    target_path = raw_dir / "communes_gironde_33_geo.csv"
+    if target_path.exists() and target_path.stat().st_size > 0 and not force:
+        size_kb = target_path.stat().st_size / 1024.0
+        logger.info("[EXISTS] %s (%.1f KB) -> skipping", target_path.name, size_kb)
+        return True
+
+    logger.info("[DOWNLOADING] Gironde commune GPS centroids from %s", GEO_COMMUNES_URL)
+    temp_path = target_path.with_suffix(".csv.part")
+    try:
+        resp = requests.get(
+            GEO_COMMUNES_URL,
+            timeout=30,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; SDIS33-DataPipeline/1.5)"},
+        )
+        resp.raise_for_status()
+        communes = resp.json()
+        with open(temp_path, "w", newline="", encoding="utf-8") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(
+                [
+                    "code_insee",
+                    "nom_commune",
+                    "num_dep",
+                    "latitude",
+                    "longitude",
+                    "surface_commune_ha",
+                    "population",
+                ]
+            )
+            for item in communes:
+                coords = (item.get("centre") or {}).get("coordinates") or [GIRONDE_LON, GIRONDE_LAT]
+                lon, lat = float(coords[0]), float(coords[1])
+                writer.writerow(
+                    [
+                        str(item["code"]).zfill(5),
+                        str(item["nom"]).strip(),
+                        "33",
+                        round(lat, 6),
+                        round(lon, 6),
+                        round(float(item.get("surface") or 0.0), 2),
+                        int(item.get("population") or 0),
+                    ]
+                )
+        temp_path.replace(target_path)
+        logger.info("[DONE] %s written (%d Gironde communes)", target_path.name, len(communes))
+        return True
+    except Exception as exc:
+        logger.error("[ERROR] Failed to ingest Gironde geo communes: %s", exc)
+        if temp_path.exists():
+            temp_path.unlink()
+        return False
+
+
 def download_file(
     url: str,
     target_path: Path,
@@ -447,6 +506,13 @@ def ingest_sources(
         if selected_source == "copernicus_era5":
             return all_success
 
+    if selected_source in ("all", "geo_communes"):
+        logger.info("=== Processing source group: geo_communes ===")
+        if not ingest_geo_communes(raw_dir, force=force):
+            all_success = False
+        if selected_source == "geo_communes":
+            return all_success
+
     sources_to_run = (
         DATA_SOURCES.items()
         if selected_source == "all"
@@ -485,7 +551,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--source",
-        choices=["all", "bdiff", "mdf", "meteo", "bdforet", "copernicus_era5"],
+        choices=["all", "bdiff", "mdf", "meteo", "bdforet", "copernicus_era5", "geo_communes"],
         default="all",
         help="Select specific data source to download (default: all)",
     )
