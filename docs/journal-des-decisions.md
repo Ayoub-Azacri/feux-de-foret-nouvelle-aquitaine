@@ -152,6 +152,30 @@
 
 ---
 
+## DEC-011 : Report de la mesure disponibilité `< 3 min` (Objectif SMART 3) et couplage horaire au Rang 1
+
+* **Date :** 8 décembre 2026
+* **Auteurs :** Ayoub AZACRI, Omar HAKIK, Youssef DEKHAIL, Youssef EL HAJJI
+* **Question rattachée :** Priorisation des objectifs et dimensionnement horaire (`kpi/04_classement_et_roi.md`, `kpi/01_diagnostic_objectifs.md`)
+* **Manque identifié :** les mains courantes internes d'astreinte du SDIS 33 ne sont pas publiques, ce qui empêche de mesurer directement la disponibilité `< 3 min` avant déploiement.
+* **Décision retenue :** `reporter` la mesure directe de disponibilité `< 3 min` au déploiement 2027, tout en couplant immédiatement le volet horaire (décalage des gardes sur `12h-20h` toute la semaine) au Rang 1 sans surcoût matériel, et en pilotant la demande horaire via le proxy public `gold.v_kpi_horaires` (`75,5 %` des surfaces sur `14h-18h UTC` sur 10 ans) et `gold.v_kpi_semaine_weekend`.
+* **Ce que la décision coûte (biais et limites) :** impossibilité de vérifier la disponibilité réelle en minutes avant connexion aux données internes RH/astreintes du SDIS 33.
+* **Statut :** validée.
+
+---
+
+## DEC-012 : Report en phase 2 (`2028+`) de l'objectif d'attaque initiale `< 10 min` (Objectif SMART 2)
+
+* **Date :** 8 décembre 2026
+* **Auteurs :** Ayoub AZACRI, Omar HAKIK, Youssef DEKHAIL, Youssef EL HAJJI
+* **Question rattachée :** Priorisation des objectifs (`kpi/04_classement_et_roi.md`, `kpi/02_fiches_indicateurs.md`)
+* **Manque identifié :** le champ `heure_premiere_intervention` est absent de la BDIFF publique et la couche IGN BD Forêt V2 date de `2012-2015`.
+* **Décision retenue :** `reporter` le guidage dynamique des patrouilles visant une attaque `< 10 min` en phase 2 (`2028+`), après ouverture du lien interne CTA-CODIS, et maintenir un suivi transitoire sur le proxy public `< 1 ha` et `gold.v_kpi_massifs`.
+* **Ce que la décision coûte (biais et limites) :** maintien d'un risque de délais élevés sur les parcelles isolées tant que les horodatages d'arrivée des engins ne sont pas branchés.
+* **Statut :** validée.
+
+---
+
 ## DEC-013 : Validation croisée Copernicus ERA5 FWI vs Météo des forêts et extension BDIFF 10 ans (`2016-2025`)
 
 * **Date :** 8 décembre 2026
