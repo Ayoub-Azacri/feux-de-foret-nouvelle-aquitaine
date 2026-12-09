@@ -4,7 +4,7 @@
 * Cadre : HETIC Master MD5, Module UE01.B Definition des KPI (Marine Prost)
 * Auteur : Omar HAKIK (`@OmarHAKIK`, Responsable sources et domaine operationnel)
 * Ticket associe : Issue `#69` (branche `feature/kpi-prioritization-roi`)
-* Objet : Regrouper directement dans `kpi/` les arbitrages KPI et les definitions utilisees par nos metriques (en complement de `docs/journal-des-decisions.md` et `docs/glossaire.md`, afin que tout soit lisible dans `kpi/` pour l'evaluation).
+* Objet : Regrouper directement dans `kpi/` le glossaire des concepts KPI et un récapitulatif des décisions clés. Le journal de décisions officiel et complet (`DEC-001` à `DEC-013`) reste à sa place d'origine dans `docs/journal-des-decisions.md` (conformément à la consigne de Marine Prost).
 
 ---
 
