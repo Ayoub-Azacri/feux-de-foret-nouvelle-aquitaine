@@ -1,6 +1,6 @@
 # Catalogue de données et lignage de l'entrepôt (SDIS 33)
 
-Ce document recense les 4 tables du schéma en étoile Gold, la table Silver `silver.copernicus_fwi_jour` (issue de `bronze.raw_copernicus_fwi`) et les 9 vues analytiques de la couche `gold` dans l'entrepôt `feux_foret_nouvelle_aquitaine.duckdb`. Chaque nom de table, de colonne, de type et de règle métier est vérifié directement sur `scripts/bronze/`, `scripts/silver/` et `scripts/gold/`.
+Ce document recense les 4 tables du schéma en étoile Gold, la table Silver `silver.copernicus_fwi_jour` (issue de `bronze.raw_copernicus_fwi`) et les 10 vues analytiques de la couche `gold` dans l'entrepôt `feux_foret_nouvelle_aquitaine.duckdb`. Chaque nom de table, de colonne, de type et de règle métier est vérifié directement sur `scripts/bronze/`, `scripts/silver/` et `scripts/gold/`.
 
 ## Vue d'ensemble du schema en etoile
 
@@ -13,6 +13,7 @@ L'entrepot repose sur une table de faits centrale (`gold.fait_feux`) reliee a tr
 | `gold.dim_communes` | Dimension | 1 ligne par commune de Gironde (`code_departement = '33'`) | `code_insee` |
 | `gold.dim_meteo` | Dimension | 1 ligne par station Meteo-France et par jour (`2020-2026`) + rétro-remplissage Copernicus ERA5 (`2016-2019`) | `(station_id, date_jour)` |
 | `silver.copernicus_fwi_jour` | Table Silver (lignage 10 ans) | 1 ligne par jour en Gironde (`44.74, -0.68`) du `2016-01-01` au `2025-12-31` (`3 653` jours) | `date_jour` |
+| `silver.communes_geo_clean` | Table Silver (pont spatial) | 1 ligne par commune de Gironde (`534` communes, `geo.api.gouv.fr`) reliant `code_insee` à `(latitude, longitude)` | `code_insee` |
 
 ## Tables de la couche Gold
 
@@ -31,10 +32,9 @@ Table de faits centrale regroupant chaque incendie nettoye depuis `silver.incend
 | `surface_brulee_ha` | `DOUBLE` | `NOT NULL` | Surface totale parcourue exprimee en hectares |
 | `surface_brulee_m2` | `DOUBLE` | `NOT NULL` | Surface totale parcourue exprimee en metres carres |
 | `surface_foret_ha` | `DOUBLE` | `NOT NULL` | Part forestiere brulee en hectares |
-| `type_peuplement` | `VARCHAR` | Nullable | Type de peuplement forestier renseigne dans BDIFF |
-| `nature` | `VARCHAR` | Nullable | Nature ou cause declaree du depart de feu |
+| `nature` | `VARCHAR` | Nullable | Nature ou cause declaree du depart de feu (note : `type_peuplement` a ete retire de Gold car vide a 100 % sur les 1 380 feux de Gironde) |
 
-Regle de rattachement meteo (`scripts/gold/load_gold.sql`) : pour chaque incendie, la requete cherche une station presente dans `gold.dim_meteo` a la meme `date_jour` dont les 5 premiers caracteres de `station_id` correspondent au `code_insee` de la commune (`SUBSTRING(s.station_id, 1, 5) = f.code_insee`). Si aucune station locale ne correspond pour ce jour, l'incendie est rattache par defaut a la station synoptique departementale de Bordeaux-Merignac (`33281001`).
+Regle de rattachement meteo (`scripts/gold/load_gold.sql`, `DEC-014`) : pour chaque incendie, la requete joint `gold.dim_communes` (centroide GPS WGS84 issu de `geo.api.gouv.fr`) aux coordonnees des 31 stations Meteo-France actives a la meme `date_jour` et rattache le feu a la station la plus proche par distance geographique (`30` stations distinctes reliees). En l'absence de station active (archive 2016-2019), le repli s'effectue sur `33281001` (retro-remplissage Copernicus ERA5).
 
 ### `gold.dim_calendrier`
 
@@ -66,6 +66,10 @@ Dimension territoriale consolidant les communes presentes dans `silver.incendies
 | `surface_pin_ha` | `DOUBLE` | `NOT NULL DEFAULT 0.0` | Estimation de surface en pin maritime en hectares |
 | `taux_pin_pct` | `DOUBLE` | `NOT NULL DEFAULT 0.0` | Part estimee de pin maritime en pourcentage (`72.5` par defaut au chargement) |
 | `statut_wui` | `VARCHAR` | `NOT NULL` | Niveau d'exposition interface foret-habitat (`Tres Fort`, `Fort`, `Moyen`, `Faible`) calcule sur la sinistralite |
+| `latitude` | `DOUBLE` | `NOT NULL` | Latitude WGS84 du centroïde géométrique communal (`geo.api.gouv.fr` champ `centre`, et non la mairie, `DEC-014`) |
+| `longitude` | `DOUBLE` | `NOT NULL` | Longitude WGS84 du centroïde géométrique communal (`geo.api.gouv.fr` champ `centre`, et non la mairie, `DEC-014`) |
+| `distance_copernicus_km` | `DOUBLE` | `NOT NULL` | Distance Haversine en km entre la commune et le centroïde Copernicus (`44.74, -0.68`) |
+| `population` | `INTEGER` | `NOT NULL` | Population municipale officielle issue de `geo.api.gouv.fr` |
 
 ### `gold.dim_meteo`
 
@@ -87,7 +91,7 @@ Dimension meteorologique quotidienne construite par agregation de `silver.meteo_
 
 ## Vues analytiques de la couche Gold
 
-Les 9 vues suivantes sont définies dans `scripts/gold/views_gold.sql` et interrogées en lecture seule par `dataviz/data_loader.py`.
+Les 10 vues suivantes sont définies dans `scripts/gold/views_gold.sql` et interrogées en lecture seule par `dataviz/data_loader.py`.
 
 ### 1. `gold.v_kpi_vigilance`
 
@@ -151,3 +155,10 @@ Compare la fréquence quotidienne des feux et la répartition des surfaces brûl
 
 - Lignage : `gold.fait_feux`, `gold.dim_calendrier`.
 - Colonnes exposées : `periode_semaine`, `est_weekend`, `nb_jours_periode`, `nb_feux`, `part_feux_pct`, `feux_par_jour`, `nb_feux_sup_5ha`, `surface_totale_ha`, `part_surface_pct`, `surface_mediane_ha`.
+
+### 10. `gold.v_kpi_fwi_simulation`
+
+Expose les `1 220` jours d'été (`2016-2025`, juin à septembre) avec l'indice Copernicus ERA5 FWI et le décompte quotidien des feux (`nb_feux`, `nb_feux_sup_5ha`) pour alimenter le curseur décisionnel du seuil FWI dans l'onglet ROI de Streamlit.
+
+- Lignage : `silver.copernicus_fwi_jour`, `gold.dim_calendrier`, `gold.fait_feux`.
+- Colonnes exposées : `date_jour`, `annee`, `fwi`, `nb_feux`, `nb_feux_sup_5ha`.

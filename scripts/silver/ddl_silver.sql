@@ -96,3 +96,16 @@ CREATE OR REPLACE TABLE silver.copernicus_fwi_jour (
     classe_danger_effis  INTEGER NOT NULL,
     libelle_danger_effis VARCHAR NOT NULL
 );
+
+-- -----------------------------------------------------------------------------
+-- 6. Official Spatial Bridge: Gironde Communes (code_insee <-> latitude, longitude)
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE TABLE silver.communes_geo_clean (
+    code_insee           VARCHAR(5) PRIMARY KEY,
+    nom_commune          VARCHAR NOT NULL,
+    num_dep              VARCHAR(2) NOT NULL,
+    latitude             DOUBLE NOT NULL,
+    longitude            DOUBLE NOT NULL,
+    surface_commune_ha   DOUBLE NOT NULL,
+    population           INTEGER NOT NULL
+);

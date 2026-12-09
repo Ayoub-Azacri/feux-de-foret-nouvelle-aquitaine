@@ -105,6 +105,7 @@ df_mensuel = views.get("mensuel")
 df_val_copernicus = views.get("validation_copernicus")
 df_vigi_10y = views.get("vigilance_10y")
 df_semaine_weekend = views.get("semaine_weekend")
+df_fwi_sim = views.get("fwi_simulation")
 
 # -----------------------------------------------------------------------------
 # Sidebar: Operational Filters & Governance Context
@@ -174,4 +175,4 @@ with tab_bilan:
     render_tab_bilan(df_bilan, df_mensuel, df_vigi_10y)
 
 with tab_roi:
-    render_tab_roi()
+    render_tab_roi(df_fwi_sim)

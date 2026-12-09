@@ -178,13 +178,16 @@ WITH agregat_communes AS (
         c.nom_commune,
         c.zone_massif,
         c.statut_wui,
+        c.latitude,
+        c.longitude,
+        c.distance_copernicus_km,
         COUNT(f.id_incendie) AS total_feux,
         ROUND(SUM(f.surface_brulee_ha), 1) AS surface_totale_ha,
         ROUND(AVG(f.surface_brulee_ha), 2) AS surface_moyenne_ha,
         ROUND(MAX(f.surface_brulee_ha), 1) AS plus_grand_feu_ha
     FROM gold.dim_communes c
     JOIN gold.fait_feux f ON c.code_insee = f.code_insee
-    GROUP BY c.code_insee, c.nom_commune, c.zone_massif, c.statut_wui
+    GROUP BY c.code_insee, c.nom_commune, c.zone_massif, c.statut_wui, c.latitude, c.longitude, c.distance_copernicus_km
 )
 SELECT 
     DENSE_RANK() OVER (ORDER BY surface_totale_ha DESC) AS rang,
@@ -192,6 +195,9 @@ SELECT
     nom_commune,
     zone_massif,
     statut_wui,
+    latitude,
+    longitude,
+    distance_copernicus_km,
     total_feux,
     surface_totale_ha,
     surface_moyenne_ha,
@@ -387,4 +393,32 @@ SELECT
 FROM feux_agreges f
 JOIN jours_calendrier j ON f.est_weekend = j.est_weekend
 ORDER BY f.est_weekend ASC;
+
+-- -----------------------------------------------------------------------------
+-- 10. View: gold.v_kpi_fwi_simulation (Daily Summer FWI & Fires, 2016-2025)
+-- Purpose: Power the interactive FWI threshold decision slider in Streamlit Tab 5
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE VIEW gold.v_kpi_fwi_simulation AS
+WITH feux_jour AS (
+    SELECT
+        date_jour,
+        COUNT(*) AS nb_feux,
+        COUNT(*) FILTER (WHERE surface_brulee_ha > 5.0) AS nb_feux_sup_5ha
+    FROM gold.fait_feux
+    GROUP BY date_jour
+)
+SELECT
+    c.date_jour,
+    d.annee,
+    c.fwi,
+    COALESCE(f.nb_feux, 0) AS nb_feux,
+    COALESCE(f.nb_feux_sup_5ha, 0) AS nb_feux_sup_5ha
+FROM silver.copernicus_fwi_jour c
+JOIN gold.dim_calendrier d ON c.date_jour = d.date_jour
+LEFT JOIN feux_jour f ON c.date_jour = f.date_jour
+WHERE d.est_ete = TRUE
+  AND d.annee BETWEEN 2016 AND 2025
+  AND c.fwi IS NOT NULL
+ORDER BY c.date_jour ASC;
+
 

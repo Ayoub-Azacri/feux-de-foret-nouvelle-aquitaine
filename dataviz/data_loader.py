@@ -46,6 +46,39 @@ def load_gold_views(db_file: Path = DEFAULT_DB_PATH) -> dict[str, pd.DataFrame]:
             "semaine_weekend": con.execute(
                 "SELECT * FROM gold.v_kpi_semaine_weekend;"
             ).df(),
+            "fwi_simulation": _load_fwi_simulation(con),
         }
     finally:
         con.close()
+
+
+def _load_fwi_simulation(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Load daily summer FWI + fire counts from Gold view (with safe Silver/Gold fallback)."""
+    try:
+        return con.execute("SELECT * FROM gold.v_kpi_fwi_simulation;").df()
+    except duckdb.CatalogException:
+        return con.execute(
+            """
+            WITH feux_jour AS (
+                SELECT
+                    date_jour,
+                    COUNT(*) AS nb_feux,
+                    COUNT(*) FILTER (WHERE surface_brulee_ha > 5.0) AS nb_feux_sup_5ha
+                FROM gold.fait_feux
+                GROUP BY date_jour
+            )
+            SELECT
+                c.date_jour,
+                d.annee,
+                c.fwi,
+                COALESCE(f.nb_feux, 0) AS nb_feux,
+                COALESCE(f.nb_feux_sup_5ha, 0) AS nb_feux_sup_5ha
+            FROM silver.copernicus_fwi_jour c
+            JOIN gold.dim_calendrier d ON c.date_jour = d.date_jour
+            LEFT JOIN feux_jour f ON c.date_jour = f.date_jour
+            WHERE d.est_ete = TRUE
+              AND d.annee BETWEEN 2016 AND 2025
+              AND c.fwi IS NOT NULL
+            ORDER BY c.date_jour ASC;
+            """
+        ).df()
