@@ -1,6 +1,6 @@
-# Catalogue de donnees de la couche Gold (SDIS 33)
+# Catalogue de données et lignage de l'entrepôt (SDIS 33)
 
-Ce document recense les 4 tables du schema en etoile et les 6 vues analytiques de la couche `gold` dans l'entrepot `feux_foret_nouvelle_aquitaine.duckdb`. Chaque nom de table, de colonne, de type et de regle metier est verifie directement sur `scripts/gold/ddl_gold.sql`, `scripts/gold/load_gold.sql` et `scripts/gold/views_gold.sql`.
+Ce document recense les 4 tables du schéma en étoile Gold, la table Silver `silver.copernicus_fwi_jour` (issue de `bronze.raw_copernicus_fwi`) et les 9 vues analytiques de la couche `gold` dans l'entrepôt `feux_foret_nouvelle_aquitaine.duckdb`. Chaque nom de table, de colonne, de type et de règle métier est vérifié directement sur `scripts/bronze/`, `scripts/silver/` et `scripts/gold/`.
 
 ## Vue d'ensemble du schema en etoile
 
@@ -9,9 +9,10 @@ L'entrepot repose sur une table de faits centrale (`gold.fait_feux`) reliee a tr
 | Objet | Type | Grain | Cle primaire |
 | :--- | :--- | :--- | :--- |
 | `gold.fait_feux` | Table de faits | 1 ligne par incendie BDIFF en Gironde | `id_incendie` |
-| `gold.dim_calendrier` | Dimension | 1 ligne par jour du `2020-01-01` au `2026-12-31` | `date_jour` |
+| `gold.dim_calendrier` | Dimension | 1 ligne par jour du `2016-01-01` au `2026-12-31` | `date_jour` |
 | `gold.dim_communes` | Dimension | 1 ligne par commune de Gironde (`code_departement = '33'`) | `code_insee` |
-| `gold.dim_meteo` | Dimension | 1 ligne par station Meteo-France et par jour | `(station_id, date_jour)` |
+| `gold.dim_meteo` | Dimension | 1 ligne par station Meteo-France et par jour (`2020-2026`) + rétro-remplissage Copernicus ERA5 (`2016-2019`) | `(station_id, date_jour)` |
+| `silver.copernicus_fwi_jour` | Table Silver (lignage 10 ans) | 1 ligne par jour en Gironde (`44.74, -0.68`) du `2016-01-01` au `2025-12-31` (`3 653` jours) | `date_jour` |
 
 ## Tables de la couche Gold
 
@@ -37,7 +38,7 @@ Regle de rattachement meteo (`scripts/gold/load_gold.sql`) : pour chaque incendi
 
 ### `gold.dim_calendrier`
 
-Dimension temporelle generee de maniere continue entre `2020-01-01` et `2026-12-31` (`range(DATE '2020-01-01', DATE '2027-01-01', INTERVAL 1 DAY)`).
+Dimension temporelle generee de maniere continue entre `2016-01-01` et `2026-12-31` (`range(DATE '2016-01-01', DATE '2027-01-01', INTERVAL 1 DAY)`).
 
 | Colonne | Type DuckDB | Contrainte | Description metier |
 | :--- | :--- | :--- | :--- |
@@ -86,7 +87,7 @@ Dimension meteorologique quotidienne construite par agregation de `silver.meteo_
 
 ## Vues analytiques de la couche Gold
 
-Les 6 vues suivantes sont definies dans `scripts/gold/views_gold.sql` et interrogees en lecture seule par `dataviz/data_loader.py`.
+Les 9 vues suivantes sont définies dans `scripts/gold/views_gold.sql` et interrogées en lecture seule par `dataviz/data_loader.py`.
 
 ### 1. `gold.v_kpi_vigilance`
 
@@ -129,3 +130,24 @@ Ventile la campagne estivale (`est_ete = TRUE`) par mois (`Juin`, `Juillet`, `Ao
 
 - Sources : `gold.dim_calendrier`, `gold.fait_feux`.
 - Colonnes exposees : `mois`, `mois_fr`, `nb_feux`, `surface_totale_brulee_ha`, `surface_foret_perdue_ha`, `surface_moyenne_ha`, `plus_grand_feu_ha`, `part_surface_estivale_pct`.
+
+### 7. `gold.v_validation_copernicus_mdf`
+
+Compare jour par jour sur la période estivale commune `2024-2025` (`240` jours) l'indice Copernicus ERA5 FWI, les niveaux Météo des forêts (`niveau_danger_j1`), la moyenne des 31 stations Météo-France de Gironde et les feux réels BDIFF (`DEC-013`).
+
+- Lignage : `bronze.raw_copernicus_fwi` -> `silver.copernicus_fwi_jour`, `silver.vigilance_clean`, `gold.dim_meteo`, `gold.fait_feux`.
+- Colonnes exposées : `date_jour`, `annee`, `niveau_mdf`, `libelle_mdf`, `copernicus_fwi`, `classe_danger_effis`, `libelle_danger_effis`, `copernicus_tmax_c`, `copernicus_rhmin_pct`, `copernicus_vent_max_kmh`, `copernicus_pluie_mm`, `station_tmax_c`, `station_rhmin_pct`, `station_vent_max_kmh`, `nb_feux`, `nb_feux_sup_1ha`, `nb_feux_sup_5ha`, `surface_totale_ha`.
+
+### 8. `gold.v_kpi_vigilance_10y`
+
+Calcule sur 10 étés complets (`2016-2025`, `1 003` feux estivaux, `39` feux `> 5 ha`) le bruit inter-annuel, les feux majeurs non anticipés sous FWI High+ (`classe_danger_effis >= 4`) et les fausses alertes annuelles.
+
+- Lignage : `silver.copernicus_fwi_jour`, `gold.dim_calendrier`, `gold.fait_feux`.
+- Colonnes exposées : `annee`, `total_feux_estivaux`, `feux_majeurs_sup_5ha`, `feux_sup_5ha_non_anticipes`, `taux_non_anticipes_pct`, `jours_fwi_high_plus`, `jours_fausses_alertes`, `taux_fausses_alertes_pct`, `surface_estivale_ha`.
+
+### 9. `gold.v_kpi_semaine_weekend`
+
+Compare la fréquence quotidienne des feux et la répartition des surfaces brûlées entre la semaine (`Lun-Ven`) et le week-end (`Sam-Dim`) sur 10 ans (`2016-2025`, `1 380` feux de forêt).
+
+- Lignage : `gold.fait_feux`, `gold.dim_calendrier`.
+- Colonnes exposées : `periode_semaine`, `est_weekend`, `nb_jours_periode`, `nb_feux`, `part_feux_pct`, `feux_par_jour`, `nb_feux_sup_5ha`, `surface_totale_ha`, `part_surface_pct`, `surface_mediane_ha`.
