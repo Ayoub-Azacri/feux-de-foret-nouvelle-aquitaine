@@ -4,7 +4,7 @@
 
 Le tableau de bord décisionnel SDIS 33 assiste les officiers CODIS et chefs de centre (comme le capitaine Jean-Jacques à Belin-Béliet) dans leurs arbitrages quotidiens et annuels. Il exploite 10 années d'historique BDIFF (`2016-2025`, `1 380` feux de forêt en Gironde), la réanalyse **Copernicus ERA5 FWI** (`3 653` jours), les 31 stations Météo-France, Météo des forêts (`2024-2025`) et IGN BD Forêt V2.
 
-L'application repose sur **Streamlit**, **Altair** et **DuckDB** en lecture seule sur les 9 vues analytiques Gold (`< 100 ms`).
+L'application repose sur **Streamlit**, **Altair** et **DuckDB** en lecture seule sur les 10 vues analytiques Gold (`< 100 ms`).
 
 ---
 
@@ -19,21 +19,21 @@ L'application repose sur **Streamlit**, **Altair** et **DuckDB** en lecture seul
 * Ciblage par massif forestier (Landes de Gascogne, Médoc, Haute-Gironde, Entre-deux-Mers) et statut d'interface forêt-habitat (WUI) via les filtres de la barre latérale (`gold.v_kpi_massifs`, `gold.v_kpi_communes_ranking`).
 
 ### Onglet 3 : Pic horaire et semaine (`dataviz/tabs/tab_horaires.py`)
-* Concentration horaire (`gold.v_kpi_horaires`, pic `14h-18h UTC`) justifiant le décalage des vacations vers `12h-20h UTC`.
-* Comparaison **Semaine contre Week-end (`gold.v_kpi_semaine_weekend`, `2016-2025`)** : fréquence quotidienne identique (`0,380` feu/jour en semaine contre `0,373` le week-end) et `97,32 %` des surfaces brûlées démarrées en semaine (`Lun-Ven`).
+* Concentration horaire (`gold.v_kpi_horaires`, pic `16h-20h` = `75,5 %` des surfaces) justifiant le décalage des vacations vers `12h-20h` (`98,8 %` des surfaces couvertes).
+* Comparaison **Semaine contre Week-end (`gold.v_kpi_semaine_weekend`, `2016-2025`)** repliée en menu déroulant : fréquence quotidienne identique (`0,380` feu/jour en semaine contre `0,373` le week-end) et `97,32 %` des surfaces brûlées démarrées en semaine (`Lun-Ven`).
 
 ### Onglet 4 : Trajectoire 10 ans (`dataviz/tabs/tab_bilan.py`)
-* Évolution annuelle `2016-2025` (`gold.v_kpi_bilan_annuel`) avec mise en évidence de la crise de 2022 (`28 685,6 ha`), surface annuelle médiane robuste et bruit inter-annuel (`écart-type`).
+* Évolution annuelle `2016-2025` (`gold.v_kpi_bilan_annuel`) avec mise en évidence de la crise de 2022 (`28 728 ha`), surface annuelle médiane robuste et bruit inter-annuel (`écart-type`).
 * Dynamique estivale mensuelle (`gold.v_kpi_dynamique_mensuelle`) et tableau détaillé des 10 étés Copernicus FWI.
 
 ### Onglet 5 : ROI et décision 2027 (`dataviz/tabs/tab_roi.py`)
-* Simulateur interactif branché directement sur `src/analytics/compute_roi_scenarios.py` : choix du scénario (`Prudent`, `Central`, `Optimiste`), curseurs de journées-camions évitées/an et coût unitaire SPV, échéancier cumulé sur 3 ans (`2027-2029`) avec payback année 2 (`+123,0 %` en central) et seuil critique (`17,93` journées-camions/an).
+* Encadré récapitulatif vert repliable, curseur décisionnel sur le **seuil FWI (`20` à `45`)** connecté à `gold.v_kpi_fwi_simulation`, graphique **Avant vs Après** + détail année par année (`2016-2025`, `-69%` à `-86%`), échéancier cumulé sur 3 ans (`2027-2029`) avec payback année 2 (`+123,0 %` en central), seuil critique (`17,93` journées-camions/an) et liste complète des coûts/bénéfices financiers et non financiers.
 
 ---
 
 ## 3. Lancement local
 
 ```bash
-cd /home/ayoubazacri/Desktop/HETIC/MD5/modelisation_pipline/feux-de-foret-nouvelle-aquitaine
-.venv/bin/streamlit run dataviz/app.py
+python -m src.main --skip-download
+streamlit run dataviz/app.py
 ```

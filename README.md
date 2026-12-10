@@ -1,12 +1,12 @@
 # Préparation opérationnelle face au risque feux de forêt en Gironde (SDIS 33 · Saison 2027)
 
-Système d'aide à la décision et entrepôt analytique (DuckDB + Medallion + Streamlit) conçu pour la Direction départementale du **SDIS 33** afin de calibrer le seuil d'alerte estival (`FWI >= 30`), réduire les fausses alertes qui épuisent les volontaires, et recaler les gardes sur le pic thermique `14h-18h UTC`.
+Système d'aide à la décision et entrepôt analytique (DuckDB + Medallion + Streamlit) conçu pour la Direction départementale du **SDIS 33** afin de calibrer le seuil d'alerte estival (`FWI >= 30`), réduire les fausses alertes qui épuisent les volontaires, et recaler les gardes sur le pic thermique `16h-20h`.
 
 * **Établissement :** HETIC, Promotion Master MD5 (2026-2027)
 * **Modules :** UE01.A Modélisation et pipelines de données · UE01.B Définition des KPI et DataViz décisionnelle
 * **Enseignante :** Marine PROST
 * **Certification :** Titre RNCP 36209 Niveau 7, Expert en transformation digitale et technologique (Compétence CC2.1)
-* **Release actuelle :** `v1.5` (`main`, 16/16 contrôles qualité Pytest verts, 10 vues Gold, 5 onglets Streamlit)
+* **Release actuelle :** `v1.8` (`main`, 16/16 contrôles qualité Pytest verts, 10 vues Gold, 5 onglets Streamlit)
 
 ---
 
@@ -67,13 +67,13 @@ Ouvrez ensuite `http://localhost:8501` dans votre navigateur.
 
 ---
 
-## 2. Résultats clés (Release `v1.5`)
+## 2. Résultats clés (Release `v1.8`)
 
 * **Historique consolidé sur 10 ans (`2016-2025`) :** `1 380` feux de forêt en Gironde (`31 793,3 ha` brûlés, dont `28 728 ha` en 2022 ; médiane annuelle `274,4 ha`), croisés avec `3 653` jours Copernicus ERA5 FWI (`0,51 °C` d'écart moyen face aux 31 stations de Gironde) et `534` communes géolocalisées (`geo.api.gouv.fr`).
 * **Comparatif Avant vs Après (recommandation Rang 1) :**
   * Sur `2024-2025` (240 jours d'été communs), Météo des forêts Orange seule n'anticipe que `1/4` gros feu (`> 5 ha`, `5,8 ha` couverts). Le seuil calibré **`FWI >= 30`** anticipe **`4/4` gros feux (`100 %`, `74,5 ha` couverts)**.
   * Sur 10 étés (`2016-2025`, `39` feux `> 5 ha`), **`FWI >= 30`** ramène les gros feux non anticipés à **`12,8 %` (`5/39 <= 15 %`)** tout en réduisant les jours de fausses alertes de **`31,4` à `8,9` jours/été (`-72 %`)**.
-  * Le décalage des gardes postées sur **`12h-20h` (7j/7)** couvre le pic thermique `14h-18h UTC` (`75,5 %` des surfaces brûlées).
+  * Le décalage des gardes postées sur **`12h-20h` (7j/7)** couvre **`98,8 %`** des surfaces brûlées (dont **`75,5 %`** sur le pic thermique `16h-20h`).
 * **Rentabilité prévisionnelle (scénario Central, 2027-2029) :** `16 500 EUR` de coût total sur 3 ans pour `36 800 EUR` de coûts évités (`40` journées-camions/an à `368 EUR/j`), soit **`+20 300 EUR` nets (`ROI +123,0 %`)**, remboursé dès l'**Année 2 (2028)**, rentable dès `17,93` journées-camions évitées/an.
 
 ---
