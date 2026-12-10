@@ -117,8 +117,8 @@ FROM massifs_aggregation
 ORDER BY surface_brulee_totale_ha DESC;
 
 -- -----------------------------------------------------------------------------
--- 3. View: gold.v_kpi_horaires (KPI 3 Pic opérationnel thermique 14h-18h UTC)
--- Purpose: Temporal concentration analysis for staffing and fire tower surveillance shifts
+-- 3. View: gold.v_kpi_horaires (KPI 3 Pic opérationnel thermique 16h-20h heure française)
+-- Purpose: Temporal concentration analysis in French local summer time (UTC+2) for shift alignment
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW gold.v_kpi_horaires AS
 WITH base_incidents AS (
@@ -129,10 +129,10 @@ WITH base_incidents AS (
         m.humidite_min_pct,
         m.vitesse_vent_max_kmh,
         CASE 
-            WHEN f.heure_alerte BETWEEN 14 AND 18 THEN '14h - 18h UTC (Pic thermique)'
-            WHEN f.heure_alerte BETWEEN 10 AND 13 THEN '10h - 13h UTC (Matinée/Midi)'
-            WHEN f.heure_alerte BETWEEN 19 AND 22 THEN '19h - 22h UTC (Soirée)'
-            ELSE 'Nuit (23h - 09h UTC)'
+            WHEN f.heure_alerte BETWEEN 14 AND 18 THEN '16h - 20h (Pic thermique)'
+            WHEN f.heure_alerte BETWEEN 10 AND 13 THEN '12h - 16h (Midi / Garde)'
+            WHEN f.heure_alerte BETWEEN 19 AND 22 THEN '21h - 00h (Soirée)'
+            ELSE '01h - 11h (Nuit / Matin)'
         END AS tranche_horaire,
         CASE 
             WHEN f.heure_alerte BETWEEN 14 AND 18 THEN 1

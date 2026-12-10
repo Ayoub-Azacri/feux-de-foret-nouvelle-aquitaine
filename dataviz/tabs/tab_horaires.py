@@ -19,7 +19,7 @@ def render_tab_horaires(
     row_pic = df_horaires[df_horaires["tranche_horaire"].str.contains("Pic thermique")].iloc[0]
 
     c_pic1.metric(
-        "Feux en pic thermique (14h-18h)",
+        "Feux en pic thermique (16h-20h)",
         f"{int(row_pic['nb_feux'])} feux",
         f"{row_pic['part_feux_pct']} % du total",
     )
@@ -72,10 +72,10 @@ def render_tab_horaires(
     st.markdown("---")
     st.subheader("Organisation opérationnelle des astreintes et vacations")
     st.info(
-        f"**Recommandation SDIS 33 :** La plage `14h-18h UTC` concentre **{row_pic['part_feux_pct']} % des départs** "
-        f"et **{row_pic['part_surface_pct']} % des surfaces brûlées**. Par ailleurs, sur 10 ans (`2016-2025`), les feux démarrent "
-        "au même rythme quotidien en semaine (`0,380` feu/jour) que le week-end (`0,373` feu/jour), avec `97,32 %` des surfaces brûlées "
+        f"**Recommandation SDIS 33 :** En heure française d'été, la plage `16h-20h` concentre **{row_pic['part_feux_pct']} % des départs** "
+        f"et **{row_pic['part_surface_pct']} % des surfaces brûlées** (et `98,8 %` des surfaces sur l'ensemble `12h-20h`). Par ailleurs, sur 10 ans (`2016-2025`), "
+        "les feux démarrent au même rythme quotidien en semaine (`0,380` feu/jour) que le week-end (`0,373` feu/jour), avec `97,32 %` des surfaces brûlées "
         "initiées du lundi au vendredi.\n\n"
-        "Les vacations de garde postée doivent donc être décalées sur le créneau **`12h-20h UTC` toute la semaine (du lundi au dimanche)** "
-        "pour attaquer les départs naissants en moins de 10 minutes."
+        "Les vacations de garde postée doivent donc être décalées sur le créneau **`12h-20h` (heure locale, 7j/7)** "
+        "pour pré-positionner les camions dès midi et attaquer les départs naissants en moins de 10 minutes."
     )
