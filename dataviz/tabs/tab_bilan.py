@@ -21,9 +21,17 @@ def render_tab_bilan(
     surface_mediane_annuelle = float(df_bilan["surface_totale_brulee_ha"].median())
     ecart_type_feux = float(df_bilan["nb_feux"].std()) if len(df_bilan) > 1 else 0.0
 
+    surface_2022 = float(
+        df_bilan.loc[df_bilan["annee"] == 2022, "surface_totale_brulee_ha"].sum()
+    )
+
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Feux de forêt (2016-2025)", f"{total_feux:,}".replace(",", " "), "10 années BDIFF")
-    k2.metric("Surface totale brûlée", f"{surface_totale:,.1f} ha".replace(",", " "), "dont 2022 : 28 685,6 ha")
+    k2.metric(
+        "Surface totale brûlée",
+        f"{surface_totale:,.1f} ha".replace(",", " "),
+        f"dont 2022 : {surface_2022:,.1f} ha".replace(",", " "),
+    )
     k3.metric("Surface annuelle médiane", f"{surface_mediane_annuelle:,.1f} ha".replace(",", " "), "Statistique robuste")
     k4.metric("Bruit inter-annuel (écart-type)", f"± {ecart_type_feux:.1f} feux/an", "Variabilité naturelle")
 

@@ -80,8 +80,10 @@ def build_warehouse(
                 "raw_meteo_forets",
                 "raw_meteo_stations",
                 "raw_bdforet",
+                "raw_copernicus_fwi",
+                "raw_communes_geo",
             ]
-            logger.info("--- Bronze Layer Summary (4 Authority Sources) ---")
+            logger.info("--- Bronze Layer Summary (6 Authority Sources) ---")
             for tbl in tables:
                 cnt = con.execute(f"SELECT COUNT(*) FROM bronze.{tbl};").fetchone()[0]
                 logger.info("Table bronze.%s: %d rows", tbl, cnt)
@@ -103,8 +105,10 @@ def build_warehouse(
                 "meteo_stations_clean",
                 "vigilance_clean",
                 "foret_essences_clean",
+                "copernicus_fwi_jour",
+                "communes_geo_clean",
             ]
-            logger.info("--- Silver Layer Summary ---")
+            logger.info("--- Silver Layer Summary (6 Cleaned Tables) ---")
             for tbl in tables:
                 cnt = con.execute(f"SELECT COUNT(*) FROM silver.{tbl};").fetchone()[0]
                 logger.info("Table silver.%s: %d rows", tbl, cnt)
@@ -144,8 +148,13 @@ def build_warehouse(
                 "v_kpi_horaires",
                 "v_kpi_communes_ranking",
                 "v_kpi_bilan_annuel",
+                "v_kpi_dynamique_mensuelle",
+                "v_validation_copernicus_mdf",
+                "v_kpi_vigilance_10y",
+                "v_kpi_semaine_weekend",
+                "v_kpi_fwi_simulation",
             ]
-            logger.info("--- Gold Analytical Views Summary ---")
+            logger.info("--- Gold Analytical Views Summary (10 Views) ---")
             for vw in views:
                 cnt = con.execute(f"SELECT COUNT(*) FROM gold.{vw};").fetchone()[0]
                 logger.info("View gold.%s: %d rows", vw, cnt)

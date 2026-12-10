@@ -109,7 +109,7 @@ Mesure l'exposition territoriale par massif forestier (`zone_massif`) et statut 
 
 ### 3. `gold.v_kpi_horaires`
 
-Regroupe les incendies en 4 tranches horaires UTC (`14h - 18h UTC (Pic thermique)`, `10h - 13h UTC (Matinee/Midi)`, `19h - 22h UTC (Soiree)`, `Nuit (23h - 09h UTC)`) avec les moyennes meteorologiques associees.
+Regroupe les incendies en 4 tranches horaires d'été (`16h - 20h (Pic thermique)`, `12h - 16h (Midi / Garde)`, `21h - 00h (Soirée)`, `01h - 11h (Nuit / Matin)`) avec les moyennes météorologiques associées (le stockage brut/Silver reste en ISO 8601 UTC).
 
 - Sources : `gold.fait_feux`, `gold.dim_meteo`.
 - Colonnes exposees : `tranche_horaire`, `nb_feux`, `part_feux_pct`, `surface_totale_ha`, `part_surface_pct`, `temp_max_moyenne_c`, `humidite_min_moyenne_pct`, `vent_max_moyen_kmh`.
