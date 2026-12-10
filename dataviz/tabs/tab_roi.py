@@ -5,7 +5,11 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from dataviz.components.charts import build_roi_cashflow_chart
+from dataviz.components.charts import (
+    build_avant_apres_annual_chart,
+    build_avant_apres_fwi_chart,
+    build_roi_cashflow_chart,
+)
 from src.analytics.compute_roi_scenarios import evaluate_scenario
 
 RECOMMENDED_FWI_THRESHOLD = 30
@@ -57,8 +61,11 @@ def _simulate_fwi_decision(
     """
     if df_fwi_sim is None or df_fwi_sim.empty:
         ratio = max(0.25, min(1.35, (fwi_threshold - 15) / 15.0))
+        saved = round(REF_SAVED_FA_DAYS_AT_30 * ratio, 1)
         return {
-            "saved_fa_days_yr": round(REF_SAVED_FA_DAYS_AT_30 * ratio, 1),
+            "baseline_fa_days_yr": 31.4,
+            "chosen_fa_days_yr": round(max(0.0, 31.4 - saved), 1),
+            "saved_fa_days_yr": saved,
             "truck_days_yr": round(base_truck_days_at_30 * ratio, 1),
             "missed_major": 5,
             "total_major": 39,
@@ -71,12 +78,16 @@ def _simulate_fwi_decision(
     chosen_fa = int(((df_fwi_sim["fwi"] >= fwi_threshold) & (df_fwi_sim["nb_feux"] == 0)).sum())
     missed_major = int(df_fwi_sim.loc[df_fwi_sim["fwi"] < fwi_threshold, "nb_feux_sup_5ha"].sum())
 
-    saved_fa_days_yr = max(0.0, (baseline_fa - chosen_fa) / n_years)
+    baseline_fa_days_yr = baseline_fa / n_years
+    chosen_fa_days_yr = chosen_fa / n_years
+    saved_fa_days_yr = max(0.0, baseline_fa_days_yr - chosen_fa_days_yr)
     trucks_per_saved_day = base_truck_days_at_30 / REF_SAVED_FA_DAYS_AT_30
     truck_days_yr = round(saved_fa_days_yr * trucks_per_saved_day, 1)
     missed_pct = round((missed_major / total_major) * 100.0, 1) if total_major > 0 else 0.0
 
     return {
+        "baseline_fa_days_yr": round(baseline_fa_days_yr, 1),
+        "chosen_fa_days_yr": round(chosen_fa_days_yr, 1),
         "saved_fa_days_yr": round(saved_fa_days_yr, 1),
         "truck_days_yr": truck_days_yr,
         "missed_major": missed_major,
@@ -174,6 +185,26 @@ def render_tab_roi(df_fwi_sim: pd.DataFrame | None = None) -> None:
             for y in res["schedule"]
         ]
     )
+    st.altair_chart(
+        build_avant_apres_fwi_chart(
+            baseline_fa_days_yr=float(sim["baseline_fa_days_yr"]),
+            chosen_fa_days_yr=float(sim["chosen_fa_days_yr"]),
+            fwi_threshold=fwi_threshold,
+            missed_pct=float(sim["missed_pct"]),
+        ),
+        width="stretch",
+    )
+    if df_fwi_sim is not None and not df_fwi_sim.empty:
+        with st.expander("Voir le détail Avant vs Après année par année (2016-2025)", expanded=False):
+            st.altair_chart(
+                build_avant_apres_annual_chart(
+                    df_fwi_sim=df_fwi_sim,
+                    fwi_threshold=fwi_threshold,
+                    missed_pct=float(sim["missed_pct"]),
+                ),
+                width="stretch",
+            )
+    st.markdown("---")
     st.altair_chart(build_roi_cashflow_chart(df_cf), width="stretch")
 
     st.markdown("---")

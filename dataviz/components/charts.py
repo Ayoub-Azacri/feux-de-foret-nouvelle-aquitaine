@@ -761,3 +761,134 @@ def build_roi_cashflow_chart(df_cashflow: pd.DataFrame) -> alt.Chart:
         height=340,
     )
     return _apply_typography(chart)
+
+
+def build_avant_apres_fwi_chart(
+    baseline_fa_days_yr: float,
+    chosen_fa_days_yr: float,
+    fwi_threshold: int,
+    missed_pct: float,
+) -> alt.Chart:
+    """Build Before vs After false-alert comparison chart reacting live to the FWI slider."""
+    reduction_pct = (
+        round((baseline_fa_days_yr - chosen_fa_days_yr) / baseline_fa_days_yr * 100.0, 1)
+        if baseline_fa_days_yr > 0
+        else 0.0
+    )
+    after_label = f"APRÈS (FWI >= {fwi_threshold})"
+    after_color = "#0284c7" if missed_pct <= 15.0 else "#f59e0b"
+
+    df_ba = pd.DataFrame(
+        [
+            {"etape": "AVANT (Jaune / FWI >= 15)", "jours_fa_an": round(baseline_fa_days_yr, 1)},
+            {"etape": after_label, "jours_fa_an": round(chosen_fa_days_yr, 1)},
+        ]
+    )
+
+    y_max = max(baseline_fa_days_yr * 1.28, 10.0)
+    bars = alt.Chart(df_ba).mark_bar(size=64, cornerRadiusTopLeft=6, cornerRadiusTopRight=6).encode(
+        x=alt.X(
+            "etape:N",
+            title="Comparatif 10 étés (2016-2025)",
+            sort=["AVANT (Jaune / FWI >= 15)", after_label],
+            axis=alt.Axis(labelAngle=0, labelLimit=0),
+        ),
+        y=alt.Y(
+            "jours_fa_an:Q",
+            title="Jours de fausses alertes / été",
+            scale=alt.Scale(domain=[0, y_max]),
+        ),
+        color=alt.Color(
+            "etape:N",
+            scale=alt.Scale(
+                domain=["AVANT (Jaune / FWI >= 15)", after_label],
+                range=["#e11d48", after_color],
+            ),
+            legend=None,
+        ),
+        tooltip=[
+            alt.Tooltip("etape:N", title="Configuration"),
+            alt.Tooltip("jours_fa_an:Q", title="Fausses alertes (j/été)", format=".1f"),
+        ],
+    )
+
+    labels = alt.Chart(df_ba).mark_text(
+        dy=-12,
+        fontSize=15,
+        fontWeight="bold",
+        color="#0f172a",
+    ).encode(
+        x=alt.X("etape:N", sort=["AVANT (Jaune / FWI >= 15)", after_label]),
+        y=alt.Y("jours_fa_an:Q"),
+        text=alt.Text("jours_fa_an:Q", format=".1f"),
+    )
+
+    chart = (bars + labels).properties(
+        title=alt.TitleParams(
+            text=f"Avant vs Après : -{reduction_pct:.0f} % de fausses alertes par été",
+            subtitle=f"Gros feux non anticipés : {missed_pct:.1f} % (cible sécurité <= 15 %)",
+            fontSize=16,
+            fontWeight="bold",
+        ),
+        height=340,
+    )
+    return _apply_typography(chart)
+
+
+def build_avant_apres_annual_chart(
+    df_fwi_sim: pd.DataFrame,
+    fwi_threshold: int,
+    missed_pct: float,
+) -> alt.Chart:
+    """Build 10-year grouped Before vs After false-alert chart (2016-2025) reacting to FWI slider."""
+    after_label = f"APRÈS (FWI >= {fwi_threshold})"
+    after_color = "#0284c7" if missed_pct <= 15.0 else "#f59e0b"
+    before_label = "AVANT (Jaune / FWI >= 15)"
+
+    rows = []
+    for annee, grp in df_fwi_sim.groupby("annee"):
+        fa_before = int(((grp["fwi"] >= 15.0) & (grp["nb_feux"] == 0)).sum())
+        fa_after = int(((grp["fwi"] >= fwi_threshold) & (grp["nb_feux"] == 0)).sum())
+        rows.append({"annee": int(annee), "etape": before_label, "jours_fa": fa_before})
+        rows.append({"annee": int(annee), "etape": after_label, "jours_fa": fa_after})
+
+    df_yr = pd.DataFrame(rows)
+    y_max = max(float(df_yr["jours_fa"].max()) * 1.18, 10.0) if not df_yr.empty else 50.0
+
+    chart = (
+        alt.Chart(df_yr)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+        .encode(
+            x=alt.X("annee:O", title="Été (2016-2025)", axis=alt.Axis(labelAngle=0)),
+            xOffset=alt.XOffset("etape:N", sort=[before_label, after_label]),
+            y=alt.Y(
+                "jours_fa:Q",
+                title="Jours de fausses alertes",
+                scale=alt.Scale(domain=[0, y_max]),
+            ),
+            color=alt.Color(
+                "etape:N",
+                title=None,
+                scale=alt.Scale(
+                    domain=[before_label, after_label],
+                    range=["#e11d48", after_color],
+                ),
+                legend=alt.Legend(orient="top", direction="horizontal", labelFontSize=13, labelLimit=0),
+            ),
+            tooltip=[
+                alt.Tooltip("annee:O", title="Année"),
+                alt.Tooltip("etape:N", title="Configuration"),
+                alt.Tooltip("jours_fa:Q", title="Jours de fausses alertes"),
+            ],
+        )
+        .properties(
+            title=alt.TitleParams(
+                text=f"Détail année par année (2016-2025) : Avant vs Après (FWI >= {fwi_threshold})",
+                subtitle="Nombre de jours de fausses alertes estivales évités sur chacune des 10 saisons",
+                fontSize=15,
+                fontWeight="bold",
+            ),
+            height=320,
+        )
+    )
+    return _apply_typography(chart)
