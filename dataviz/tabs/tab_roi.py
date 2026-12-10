@@ -228,7 +228,7 @@ def render_tab_roi(df_fwi_sim: pd.DataFrame | None = None) -> None:
             "**Bénéfices non financiers (opérationnels et humains)**\n"
             "- Moins de fatigue et de démobilisation des volontaires (préservation de la fidélisation SPV).\n"
             "- Meilleure disponibilité des équipes pour les autres urgences (secours à personne, accidents).\n"
-            "- Attaque plus rapide sur le pic 14h-18h grâce aux gardes décalées : moins d'hectares de forêt brûlés."
+            "- Attaque plus rapide sur le pic 16h-20h grâce aux gardes décalées 12h-20h : moins d'hectares de forêt brûlés."
         )
 
     st.markdown("---")

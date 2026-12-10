@@ -374,7 +374,7 @@ def build_horaires_chart(df: pd.DataFrame) -> alt.Chart:
             ),
         ),
         color=alt.condition(
-            alt.datum.tranche_horaire == "14h - 18h UTC (Pic thermique)",
+            alt.datum.tranche_horaire == "16h - 20h (Pic thermique)",
             alt.value("#e11d48"),
             alt.value("#0284c7"),
         ),
@@ -406,8 +406,8 @@ def build_horaires_chart(df: pd.DataFrame) -> alt.Chart:
 
     chart = (bars + text).properties(
         title=alt.TitleParams(
-            text=f"Pic thermique (14h-18h UTC) : {pic_pct_str} % des surfaces détruites",
-            subtitle="Surfaces brûlées par vacation opérationnelle (rouge = créneau critique à renforcer)",
+            text=f"Pic thermique (16h-20h) : {pic_pct_str} % des surfaces détruites",
+            subtitle="Surfaces brûlées par tranche horaire (rouge = créneau critique, garde 12h-20h = 98,8 %)",
             fontSize=16,
             fontWeight="bold",
         ),
@@ -849,13 +849,33 @@ def build_avant_apres_annual_chart(
     for annee, grp in df_fwi_sim.groupby("annee"):
         fa_before = int(((grp["fwi"] >= 15.0) & (grp["nb_feux"] == 0)).sum())
         fa_after = int(((grp["fwi"] >= fwi_threshold) & (grp["nb_feux"] == 0)).sum())
-        rows.append({"annee": int(annee), "etape": before_label, "jours_fa": fa_before})
-        rows.append({"annee": int(annee), "etape": after_label, "jours_fa": fa_after})
+        red_pct = round((fa_before - fa_after) / fa_before * 100.0, 0) if fa_before > 0 else 0.0
+        red_label = f"-{int(red_pct)}%"
+        rows.append(
+            {
+                "annee": int(annee),
+                "etape": before_label,
+                "jours_fa": fa_before,
+                "variation": red_label,
+                "label_in": str(fa_before),
+                "label_after": "",
+            }
+        )
+        rows.append(
+            {
+                "annee": int(annee),
+                "etape": after_label,
+                "jours_fa": fa_after,
+                "variation": red_label,
+                "label_in": "",
+                "label_after": red_label,
+            }
+        )
 
     df_yr = pd.DataFrame(rows)
-    y_max = max(float(df_yr["jours_fa"].max()) * 1.18, 10.0) if not df_yr.empty else 50.0
+    y_max = max(float(df_yr["jours_fa"].max()) * 1.22, 10.0) if not df_yr.empty else 50.0
 
-    chart = (
+    bars = (
         alt.Chart(df_yr)
         .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
         .encode(
@@ -879,16 +899,42 @@ def build_avant_apres_annual_chart(
                 alt.Tooltip("annee:O", title="Année"),
                 alt.Tooltip("etape:N", title="Configuration"),
                 alt.Tooltip("jours_fa:Q", title="Jours de fausses alertes"),
+                alt.Tooltip("variation:N", title="Baisse fausses alertes"),
             ],
         )
-        .properties(
-            title=alt.TitleParams(
-                text=f"Détail année par année (2016-2025) : Avant vs Après (FWI >= {fwi_threshold})",
-                subtitle="Nombre de jours de fausses alertes estivales évités sur chacune des 10 saisons",
-                fontSize=15,
-                fontWeight="bold",
-            ),
-            height=320,
+    )
+
+    labels_red_white = (
+        alt.Chart(df_yr)
+        .transform_filter(alt.datum.label_in != "")
+        .mark_text(dy=14, fontSize=12, fontWeight="bold", color="#ffffff")
+        .encode(
+            x=alt.X("annee:O"),
+            xOffset=alt.XOffset("etape:N", sort=[before_label, after_label]),
+            y=alt.Y("jours_fa:Q"),
+            text=alt.Text("label_in:N"),
         )
+    )
+
+    labels_blue_pct = (
+        alt.Chart(df_yr)
+        .transform_filter(alt.datum.label_after != "")
+        .mark_text(dy=-8, fontSize=11.5, fontWeight="bold", color=after_color)
+        .encode(
+            x=alt.X("annee:O"),
+            xOffset=alt.XOffset("etape:N", sort=[before_label, after_label]),
+            y=alt.Y("jours_fa:Q"),
+            text=alt.Text("label_after:N"),
+        )
+    )
+
+    chart = (bars + labels_red_white + labels_blue_pct).properties(
+        title=alt.TitleParams(
+            text=f"Détail année par année (2016-2025) : Avant vs Après (FWI >= {fwi_threshold})",
+            subtitle="Jours de fausses alertes (en blanc dans la barre rouge) et baisse en % au-dessus de la barre bleue",
+            fontSize=15,
+            fontWeight="bold",
+        ),
+        height=330,
     )
     return _apply_typography(chart)
