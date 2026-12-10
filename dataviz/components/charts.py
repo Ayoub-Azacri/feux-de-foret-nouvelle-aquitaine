@@ -406,8 +406,8 @@ def build_horaires_chart(df: pd.DataFrame) -> alt.Chart:
 
     chart = (bars + text).properties(
         title=alt.TitleParams(
-            text=f"Pic thermique (16h-20h heure française) : {pic_pct_str} % des surfaces détruites",
-            subtitle="Surfaces brûlées par tranche horaire d'été (rouge = créneau critique, garde 12h-20h = 98,8 %)",
+            text=f"Pic thermique (16h-20h) : {pic_pct_str} % des surfaces détruites",
+            subtitle="Surfaces brûlées par tranche horaire (rouge = créneau critique, garde 12h-20h = 98,8 %)",
             fontSize=16,
             fontWeight="bold",
         ),

@@ -151,7 +151,7 @@ if selected_wui != "Tous":
 st.title("SDIS 33 : Système d'aide à la décision feux de forêt")
 st.markdown("""
 **Arbitrage stratégique 2027 :** Réviser le seuil de déclenchement du dispositif d'alerte renforcée (Météo des forêts) 
-et réaligner les vacations de garde sur le pic thermique (16h-20h heure française) pour éviter la sur-mobilisation inutile.
+et réaligner les vacations de garde sur le pic thermique (16h-20h) pour éviter la sur-mobilisation inutile.
 """)
 
 tab_alerting, tab_massifs, tab_horaires, tab_bilan, tab_roi = st.tabs([
